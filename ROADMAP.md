@@ -10,9 +10,17 @@ See [`CHANGELOG.md`](./CHANGELOG.md) for what's shipped.
 Things that matter before calling this a stable v1, mostly closing gaps the beta
 knowingly shipped with:
 
+- **Security fix: don't keep the passcode in the cookie.** Today `/api/login` sets the
+  `fliptally_auth` cookie to the passcode itself and `src/proxy.ts` compares it, so anyone
+  who sees the cookie has the passcode. Replace it with a signed session token (random ID,
+  HMAC-signed, with an expiry) that can be revoked by changing the server secret. Also add
+  a sign-in rate limit (per IP, kept across restarts, with a clear "too many attempts"
+  message; copy Mileage Tracker's `server/src/ratelimit.js`). Small, and worth doing even
+  before multi-user accounts.
 - **Multi-user accounts.** Today FlipTally is single-tenant with an optional shared
   passcode (`FLIPTALLY_PASSCODE`). Real accounts (email/password or passkey) with
-  per-user data would let it serve more than one seller per deployment.
+  per-user data would let it serve more than one seller per deployment. The admin side of
+  this (roles, users page, recovery) is listed under "Admin standard" below.
 - **Photo storage off the database.** Receipt photos are stored as inline base64 in
   SQLite, capped at 1.5MB. That's fine for a handful of sales but won't scale — move to
   disk or object storage (S3-compatible, e.g. via Dokploy/MinIO) with the DB just holding
@@ -23,9 +31,80 @@ knowingly shipped with:
   tests for the sale CRUD API routes.
 - **Database backups.** No backup/restore story beyond "copy the SQLite file." A
   one-click export-everything (sales + settings) and import would double as a backup
-  mechanism and a migration path between deployments.
+  mechanism and a migration path between deployments. The admin standard asks for more:
+  see "Backups" under "Admin standard" below.
 - **Error states & empty states.** Network failures on the add/edit sale form just show
   a generic message; worth differentiating "you're offline" from "server rejected this."
+
+## Admin standard
+
+To match the other apps' admin areas. What good looks like, and which app to copy from: [ADMIN_STANDARD.md](https://github.com/LifespanSoftware/knowledge-bank/blob/main/ADMIN_STANDARD.md).
+
+FlipTally has no admin area yet: one shared passcode and no accounts. Most of this builds
+on **Multi-user accounts** in "Now" above, so do that first, as part of the first item here.
+
+### Core
+
+- **Real accounts with roles (core).** Sign-in with proper sessions and at least admin
+  and user roles; the last active admin can't be demoted, blocked or deleted. This is the
+  "Multi-user accounts" item above. Copy DueBright (`server/db/adminInvariant.ts`).
+- **Users page (core).** Add, edit, block and delete users, and reset a password (forced
+  change at next sign-in). Copy Mileage Tracker (`server/src/api.js`) and Scanfly
+  (`server/auth.js`) for the password reset.
+- **Locked-out recovery (core).** A command run on the server that resets or creates an
+  admin. Copy Mileage Tracker (`server/src/create-admin.js`).
+- **Two-step sign-in (core).** Authenticator app plus recovery codes (passkeys welcome);
+  an admin can reset it for a user. Copy Knowledge Bank (`src/auth.ts`, `src/passkeys.ts`).
+- **Encrypted secrets (core).** Keys and passwords (S3, email, Knowledge Bank) set on the
+  admin page and stored encrypted (AES-256-GCM), never shown again. Copy Knowledge Bank
+  (`src/settings.ts`) or LoopyKin (`server/utils/secret-box.ts`).
+- **Audit log (core).** Who did what and when, including Claude's changes and failed
+  sign-ins; searchable, exportable, pruned on a schedule. Copy LoopyKin and Knowledge Bank.
+- **Health endpoint (core).** `/api/health` with no sign-in, returning `ok` and the
+  version and checking the database. Copy DueBright (`server/routes/api/health.get.ts`).
+- **Status page (core).** An admin page that starts with "Needs attention", then version,
+  uptime, disk and database. Copy Knowledge Bank or LoopyKin.
+- **Error log with Resolve (core).** Server and browser errors grouped, with a count, first
+  and last seen and the stack; Resolve, reopening by itself if the error comes back. Copy
+  GameHubbie (`src/components/AdminErrorLog.tsx`) and Mileage Tracker
+  (`server/src/errors.js`).
+- **Backups (core).** Back up now and on a daily schedule, keep the newest N, restore in
+  the app after typing a confirmation and taking a safety backup, to a local folder, S3 or
+  an SMB share, each with a Test button. This replaces "copy the SQLite file"; the
+  export/import in "Database backups" above can stay as a migration path. Copy Knowledge
+  Bank (`src/backup.ts`) and Mileage Tracker (`server/src/backup.js`) for restore.
+- **Scheduled jobs (core).** A list of every background job (backups, pruning) with last
+  run, next run, result and "Run now". Copy CMS (`src/pages/AdminScheduledJobs.tsx`).
+- **Claude connector (core).** A `/mcp` endpoint with OAuth sign-in (admins only), the
+  standard read tools (`app_status`, `recent_errors`, `error_details`, `activity_log`,
+  `backups`, `scheduled_jobs`), the "Let Claude suggest and request changes" switch (off by
+  default), `request_*` tools that wait for an admin's approval, and `suggest_improvement`,
+  `list_suggestions` and `mark_suggestion_added` for ideas that go into this roadmap. Copy
+  Mileage Tracker (`server/src/connector.js`, `server/src/changes.js`) and DueBright
+  (`server/utils/mcp.ts`).
+- **Version and changelog from one source (core).** Read the version from `package.json`
+  instead of the hard-coded "V0.0 beta" on the Me page, and build the in-app changelog
+  page (today hand-written in `src/app/changelog/page.tsx`) from `CHANGELOG.md`. Copy
+  LoopyKin or CMS (`src/pages/VersionHistory.tsx`).
+- **Daily checklist (core).** Each day in `CHANGELOG.md` ends with `### Try it` lines; the
+  app shows them with Pass/Fail, and the connector's `checklist` and `save_check` read and
+  test them. Copy Knowledge Bank (`src/checklist.ts`) or Marquee (`src/checks.js`).
+- **Knowledge Bank (core).** AI calls (if any are added) go through the hub key, and the
+  app sends feedback and lasting facts to the bank (`KNOWLEDGE_BANK_URL`,
+  `KNOWLEDGE_BANK_KEY`). Copy Marquee (`src/knowledgebank.js`) or LoopyKin
+  (`server/utils/knowledge-bank.ts`).
+
+### Standard
+
+- **Sessions (standard).** A list of signed-in devices and "sign out other devices". Copy
+  DueBright (`src/pages/AdminSecurity.tsx`).
+- **Alerts (standard).** A bell in the admin area, plus email or push, for new errors,
+  failed backups and full disks. Copy Knowledge Bank (`src/notify.ts`).
+- **Site settings (standard).** One admin page for the app's own settings. The Prisma
+  `Settings` model already exists but is unused. Copy DueBright
+  (`src/components/admin/SiteSettingsPanels.tsx`).
+- **Email settings (standard).** SMTP or the mail provider's key set on the admin page,
+  with a test email. Copy CMS (`src/pages/AdminMailSettings.tsx`).
 
 ## Next — v0.x
 
