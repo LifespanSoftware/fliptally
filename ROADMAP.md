@@ -98,14 +98,20 @@ on **Multi-user accounts** in "Now" above, so do that first, as part of the firs
   newest version and what changed); "Update now" on the admin page; automatic updates on
   by default at a quiet time (about 03:00–05:00); a database backup before every update,
   the last few kept; an automatic go-back when the new version fails its health check;
-  "Go back to this version" for at least the last 3 versions; and a view that shows the
+  "Go back to this version" for at least the last 3 versions; a view that shows the
   update working (each step with a progress bar, "Restarting… this page reconnects by
-  itself", an automatic reload, and a clear success or failure message with the log). Where
-  it runs on Docker or Dokploy, the page says it updates by redeploying instead. Copy
-  DueBright (`src/components/admin/AppUpdates.tsx`) for the check and the progress view,
-  Pylon (`deploy/pylon-update.sh`, `deploy/pylon-update.timer`) for on-by-default and the
-  automatic go-back, Mileage Tracker (`scripts/proxmox/mileage-update.sh`) for the backup
-  first, and Knowledge Bank (`src/sysupdate.ts`) for "Go back to this version".
+  itself", an automatic reload, and a clear success or failure message with the log); a
+  switch for automatic updates and their time (and time zone) on the admin page, not only
+  in a shell (standard); updates that wait for a safe moment: their window, any running
+  backup or restore, and nobody busy (standard); and `app_status` showing the update state,
+  with `request_update` / `request_rollback` waiting for an admin's approval (standard).
+  Where it runs on Docker or Dokploy, the page says it updates by redeploying instead. Copy
+  DueBright (`src/components/admin/AppUpdates.tsx`) for the check, the progress view and the
+  switch and time, Pylon (`deploy/pylon-update.sh`, `deploy/pylon-update.timer`) for
+  on-by-default and the automatic go-back, Mileage Tracker (`scripts/proxmox/mileage-update.sh`)
+  for the backup first and (`server/src/connector.js`) for `request_update`, Marquee
+  (`src/updates.js`) for waiting for a safe moment, and Knowledge Bank (`src/sysupdate.ts`)
+  for "Go back to this version".
 
 ### Standard
 
@@ -118,6 +124,14 @@ on **Multi-user accounts** in "Now" above, so do that first, as part of the firs
   (`src/components/admin/SiteSettingsPanels.tsx`).
 - **Email settings (standard).** SMTP or the mail provider's key set on the admin page,
   with a test email. Copy CMS (`src/pages/AdminMailSettings.tsx`).
+
+### Optional
+
+- **Invite by email (optional).** Send an invite link instead of setting a password. Copy
+  Scanfly.
+- **Feature flags (optional).** Switch features on or off without a release. Copy DueBright.
+- **Maintenance mode (optional).** Admins still get in; everyone else sees a message. Copy
+  DueBright.
 
 ## Next — v0.x
 
