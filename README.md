@@ -12,7 +12,7 @@ Depop or HMRC.
 
 ## Usage
 
-FlipTally is a single-user, self-hosted app: run your own instance (see
+FlipTally is a self-hosted app with accounts: run your own instance (see
 [Local development](#local-development) or [Deploying](#deploying) below), add your sales as
 you go, and use the home and tax-year screens to see where you stand against HMRC's
 reporting thresholds. It's for your own record-keeping and general guidance — not tax
@@ -58,7 +58,7 @@ running.
 - [Prisma](https://www.prisma.io) + SQLite — single-file database, no external DB needed
 - `pdfkit` / `csv-parse` / `csv-stringify` for tax-year exports and CSV import
 
-It's a single-user, self-hosted app: your data lives in one SQLite file on disk (or on a
+It's a self-hosted app with its own accounts (see [Accounts](#accounts)): your data lives in one SQLite file on disk (or on a
 Docker volume), with no third-party accounts required.
 
 ## Installable / offline support
@@ -98,7 +98,31 @@ The app runs at `http://localhost:3000`.
 | Variable             | Required | Description                                                                 |
 | --------------------- | -------- | ---------------------------------------------------------------------------- |
 | `DATABASE_URL`        | yes      | SQLite connection string, e.g. `file:./dev.db` or `file:/data/fliptally.db` |
-| `FLIPTALLY_PASSCODE`  | no       | If set, gates the whole app behind a single shared passcode screen.         |
+| `FLIPTALLY_SECRET`    | no       | Signs session cookies (16+ characters). If unset, one is generated and kept in the database. Changing it signs everyone out. |
+| `FLIPTALLY_PASSCODE`  | no       | Upgrades from the passcode beta only: asked for on the first-run setup screen, so nobody else can claim the deployment. Remove it once your admin account exists. |
+| `FLIPTALLY_INSECURE_COOKIES` | no | Set to `1` only if you serve FlipTally over plain `http://` (e.g. on a LAN); otherwise browsers won't keep the sign-in cookie. |
+
+## Accounts
+
+FlipTally has real accounts, each with **its own sales**: nobody sees anyone else's.
+
+- **First run:** open the app and you're taken to **Set up**, which creates the first
+  **admin**. If you're upgrading from the beta, the sales already in the database go to
+  this account, and if `FLIPTALLY_PASSCODE` is still set you'll be asked for it first.
+- **Users page:** admins get **Me → Admin · Users** to add people (FlipTally makes a
+  temporary password to pass on), edit them, make them admin, block or delete them, and
+  reset a forgotten password. A temporary password must be changed at the next sign-in.
+  FlipTally always keeps at least one active admin: the last one can't be demoted, blocked
+  or deleted.
+- **Sign-in:** sessions last 30 days. After 10 wrong passwords in 15 minutes from one
+  address, or for one email, sign-in pauses for that address or email.
+- **Locked out?** Run the recovery command on the server. It makes the account an active
+  admin with a new temporary password (creating it if needed) and prints the password:
+
+  ```bash
+  npm run create-admin -- --email you@example.com              # local
+  docker exec -it fliptally node scripts/create-admin.mjs --email you@example.com
+  ```
 
 ## Deploying
 
@@ -109,7 +133,6 @@ docker build -t fliptally .
 docker run -d \
   --name fliptally \
   -p 3000:3000 \
-  -e FLIPTALLY_PASSCODE=changeme \
   -v fliptally_data:/data \
   fliptally
 ```
@@ -121,7 +144,7 @@ survives redeploys.
 `docker-compose.yml` wraps the same thing for local testing:
 
 ```bash
-FLIPTALLY_PASSCODE=changeme docker compose up --build
+docker compose up --build
 ```
 
 ### Dokploy
@@ -135,10 +158,12 @@ FLIPTALLY_PASSCODE=changeme docker compose up --build
    database file lives — without it, data is lost on every redeploy).
 5. **Environment variables:**
    - `DATABASE_URL=file:/data/fliptally.db`
-   - `FLIPTALLY_PASSCODE=<your chosen passcode>` (optional, omit to leave the app open)
+   - `FLIPTALLY_SECRET=<a long random string>` (optional; see above)
 6. Deploy. On first boot the entrypoint runs `prisma migrate deploy` to create the
    database and tables automatically — no manual migration step needed.
-7. Attach a domain in Dokploy and enable HTTPS as usual.
+7. Attach a domain in Dokploy and enable HTTPS as usual, then open it to create the
+   admin account. Until you do, whoever opens the app first can create it, so do this
+   straight after deploying (or keep `FLIPTALLY_PASSCODE` set until you have).
 
 ## Importing existing sales
 

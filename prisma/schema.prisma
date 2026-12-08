@@ -20,11 +20,17 @@ model Sale {
   dateSold    DateTime
   photoUrl    String?
   notes       String?
+  // Owner of the sale. Nullable only so the migration can run on databases from
+  // before accounts existed: those sales are given to the first admin at setup
+  // (src/lib/users.ts claimOrphanSales). Every query filters by userId.
+  userId      String?
+  user        User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
   @@index([dateSold])
   @@index([platform])
+  @@index([userId])
 }
 
 model Settings {
@@ -32,4 +38,51 @@ model Settings {
   displayName   String?
   reportingYear Int?
   updatedAt     DateTime @updatedAt
+}
+
+// Role ("ADMIN" | "USER") is validated in application code, like Platform above.
+model User {
+  id                 String    @id @default(cuid())
+  email              String    @unique
+  name               String
+  passwordHash       String
+  role               String    @default("USER")
+  blocked            Boolean   @default(false)
+  // Set when an admin creates the account or resets its password: the user must
+  // choose their own password before they can use the app.
+  mustChangePassword Boolean   @default(false)
+  lastSignInAt       DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+  sales              Sale[]
+  sessions           Session[]
+}
+
+// A signed-in device. The id is the SHA-256 of the random token in the cookie, so
+// the database alone can't be used to forge a session.
+model Session {
+  id         String   @id
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+  expiresAt  DateTime
+  lastSeenAt DateTime @default(now())
+  userAgent  String?
+  ip         String?
+
+  @@index([userId])
+}
+
+// Failed sign-in counters, kept in the database so a restart doesn't reset them.
+model RateLimit {
+  key     String   @id
+  count   Int
+  resetAt DateTime
+}
+
+// Small key/value store for server-side values such as the session signing secret.
+model AppConfig {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
 }

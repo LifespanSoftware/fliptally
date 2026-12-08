@@ -10,17 +10,12 @@ See [`CHANGELOG.md`](./CHANGELOG.md) for what's shipped.
 Things that matter before calling this a stable v1, mostly closing gaps the beta
 knowingly shipped with:
 
-- **Security fix: don't keep the passcode in the cookie.** Today `/api/login` sets the
-  `fliptally_auth` cookie to the passcode itself and `src/proxy.ts` compares it, so anyone
-  who sees the cookie has the passcode. Replace it with a signed session token (random ID,
-  HMAC-signed, with an expiry) that can be revoked by changing the server secret. Also add
-  a sign-in rate limit (per IP, kept across restarts, with a clear "too many attempts"
-  message; copy Mileage Tracker's `server/src/ratelimit.js`). Small, and worth doing even
-  before multi-user accounts.
-- **Multi-user accounts.** Today FlipTally is single-tenant with an optional shared
-  passcode (`FLIPTALLY_PASSCODE`). Real accounts (email/password or passkey) with
-  per-user data would let it serve more than one seller per deployment. The admin side of
-  this (roles, users page, recovery) is listed under "Admin standard" below.
+- ~~**Security fix: don't keep the passcode in the cookie.**~~ Done: the cookie is a
+  random session token, HMAC-signed with `FLIPTALLY_SECRET` (or a generated secret),
+  stored hashed in a `Session` table with a 30-day expiry; sign-in is rate limited per IP
+  and per email in the database (`src/lib/session.ts`, `src/lib/rateLimit.ts`).
+- ~~**Multi-user accounts.**~~ Done: email/password accounts, each seeing only its own
+  sales (`Sale.userId`). Passkeys are left for "Two-step sign-in" below.
 - **Photo storage off the database.** Receipt photos are stored as inline base64 in
   SQLite, capped at 1.5MB. That's fine for a handful of sales but won't scale — move to
   disk or object storage (S3-compatible, e.g. via Dokploy/MinIO) with the DB just holding
@@ -40,19 +35,20 @@ knowingly shipped with:
 
 To match the other apps' admin areas. What good looks like, and which app to copy from: [ADMIN_STANDARD.md](https://github.com/LifespanSoftware/knowledge-bank/blob/main/ADMIN_STANDARD.md).
 
-FlipTally has no admin area yet: one shared passcode and no accounts. Most of this builds
-on **Multi-user accounts** in "Now" above, so do that first, as part of the first item here.
+Accounts, roles, the Users page and locked-out recovery are in (see below); the rest builds
+on them. Natural next steps: the **Audit log** (the account changes only go to the server
+log today), **Sessions** (the `Session` table already records device, IP and last seen),
+and **Two-step sign-in**.
 
 ### Core
 
-- **Real accounts with roles (core).** Sign-in with proper sessions and at least admin
-  and user roles; the last active admin can't be demoted, blocked or deleted. This is the
-  "Multi-user accounts" item above. Copy DueBright (`server/db/adminInvariant.ts`).
-- **Users page (core).** Add, edit, block and delete users, and reset a password (forced
-  change at next sign-in). Copy Mileage Tracker (`server/src/api.js`) and Scanfly
-  (`server/auth.js`) for the password reset.
-- **Locked-out recovery (core).** A command run on the server that resets or creates an
-  admin. Copy Mileage Tracker (`server/src/create-admin.js`).
+- ~~**Real accounts with roles (core).**~~ Done: admin and user roles; the last active
+  admin can't be demoted, blocked or deleted (`assertKeepsAnAdmin` in `src/lib/users.ts`).
+- ~~**Users page (core).**~~ Done: `/admin/users` adds, edits, blocks and deletes users and
+  resets passwords to a one-time temporary password with a forced change at next sign-in.
+  Admins can't block or delete themselves.
+- ~~**Locked-out recovery (core).**~~ Done: `scripts/create-admin.mjs` (`npm run
+  create-admin -- --email ...`, or `docker exec` in the container).
 - **Two-step sign-in (core).** Authenticator app plus recovery codes (passkeys welcome);
   an admin can reset it for a user. Copy Knowledge Bank (`src/auth.ts`, `src/passkeys.ts`).
 - **Encrypted secrets (core).** Keys and passwords (S3, email, Knowledge Bank) set on the

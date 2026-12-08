@@ -1,7 +1,7 @@
 # Used for local Docker testing and as a reference for Dokploy's
 # "Docker Compose" application type. For Dokploy's "Dockerfile" application
 # type, point it at the Dockerfile directly instead and set DATABASE_URL /
-# FLIPTALLY_PASSCODE as environment variables with a /data volume mount.
+# FLIPTALLY_SECRET as environment variables with a /data volume mount.
 services:
   fliptally:
     build: .
@@ -11,11 +11,15 @@ services:
       - "3000:3000"
     environment:
       DATABASE_URL: "file:/data/fliptally.db"
+      # Optional: signs session cookies. If unset, one is generated and kept in the database.
+      FLIPTALLY_SECRET: "${FLIPTALLY_SECRET:-}"
+      # Only for upgrades from the shared-passcode beta: the passcode is asked for once,
+      # on the first-run setup screen, before the first admin account is created.
       FLIPTALLY_PASSCODE: "${FLIPTALLY_PASSCODE:-}"
     volumes:
       - fliptally_data:/data
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/sales"]
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/login"]
       interval: 30s
       timeout: 5s
       retries: 3

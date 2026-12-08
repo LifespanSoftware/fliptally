@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
+import { requireUser } from "@/lib/auth";
 import TopBar from "@/components/TopBar";
 import SaleRow from "@/components/SaleRow";
 import ProgressBar from "@/components/ProgressBar";
@@ -10,7 +11,8 @@ import { toSaleDTO } from "@/lib/types";
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const sales = await prisma.sale.findMany({ orderBy: { dateSold: "desc" } });
+  const { user } = await requireUser();
+  const sales = await prisma.sale.findMany({ where: { userId: user.id }, orderBy: { dateSold: "desc" } });
 
   const today = new Date();
   const check = hmrcCheck(sales, today.getFullYear());

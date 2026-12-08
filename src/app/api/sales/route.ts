@@ -1,17 +1,22 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { apiUser } from "@/lib/auth";
 import { parseSaleInput, ValidationError } from "@/lib/validation";
 
 export async function GET() {
-  const sales = await prisma.sale.findMany({ orderBy: { dateSold: "desc" } });
+  const auth = await apiUser();
+  if (auth instanceof NextResponse) return auth;
+  const sales = await prisma.sale.findMany({ where: { userId: auth.user.id }, orderBy: { dateSold: "desc" } });
   return NextResponse.json({ sales });
 }
 
 export async function POST(request: NextRequest) {
+  const auth = await apiUser();
+  if (auth instanceof NextResponse) return auth;
   try {
     const body = await request.json();
     const input = parseSaleInput(body);
-    const sale = await prisma.sale.create({ data: input });
+    const sale = await prisma.sale.create({ data: { ...input, userId: auth.user.id } });
     return NextResponse.json({ sale }, { status: 201 });
   } catch (err) {
     if (err instanceof ValidationError) {

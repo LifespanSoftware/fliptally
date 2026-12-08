@@ -9,6 +9,35 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **Accounts** — FlipTally now has real accounts instead of one shared passcode. Each
+  person sees only their own sales. The first visit to a new (or upgraded) FlipTally
+  creates the admin account; sales from before accounts existed go to it.
+- **Users page for admins** (Me → Admin · Users) — add, edit, block and delete users,
+  make someone an admin, and reset a forgotten password. New and reset accounts get a
+  temporary password that must be changed at the next sign-in. The last active admin
+  can't be demoted, blocked or deleted.
+- **Change password and Sign out** on the Me page.
+- **Locked-out recovery** — `node scripts/create-admin.mjs --email you@example.com` on
+  the server makes or restores an admin with a temporary password.
+
+### Changed
+
+- **Safer sign-in** — the sign-in cookie is now a random, signed session token instead of
+  the passcode itself, and repeated wrong passwords pause sign-in for 15 minutes.
+  `FLIPTALLY_PASSCODE` is now only used once, to claim an upgraded deployment.
+- The Docker health check now checks `/login`, since sales need a signed-in user.
+
+### Try it
+
+- On a FlipTally with no accounts, open any page: you land on Set up, and creating the admin there shows your existing sales on Home.
+- Me → Admin · Users → Add a user: a temporary password appears once; signing in with it asks for a new password before anything else.
+- Sign in as that user: their Sales list is empty and they can't see the admin's sales; Me has no Admin · Users link.
+- On the Users page, try to make yourself a User while you're the only admin: it refuses with "FlipTally needs at least one active admin".
+- Block a user who is signed in elsewhere: their next page load sends them to sign in, and signing in says the account is blocked.
+- Reset a user's password: their old password stops working and the new temporary one asks for a change.
+- Enter a wrong password 10 times: the 11th try says "Too many sign-in attempts".
+- Run `node scripts/create-admin.mjs --email you@example.com` on the server: it prints a temporary password that signs in as an admin.
+
 - **Installable app** — a web app manifest (`src/app/manifest.ts`) with generated brand
   icons, so FlipTally can be added to a phone or desktop home screen.
 - **Offline app shell** — a lightweight service worker (`public/sw.js`) caches visited

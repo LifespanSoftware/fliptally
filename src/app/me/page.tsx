@@ -1,7 +1,15 @@
 import Link from "next/link";
 import TopBar from "@/components/TopBar";
+import SignOutButton from "@/components/SignOutButton";
+import { requireUser } from "@/lib/auth";
 
-export default function MePage() {
+export const dynamic = "force-dynamic";
+
+export default async function MePage({ searchParams }: PageProps<"/me">) {
+  const { user } = await requireUser();
+  const passwordChanged = (await searchParams).password === "changed";
+  const initials = user.name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("") || "FT";
+
   return (
     <div>
       <TopBar title="Me" />
@@ -10,14 +18,29 @@ export default function MePage() {
         <section className="mt-2 rounded-2xl border border-border bg-surface p-4">
           <div className="flex items-center gap-3">
             <span className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-light text-lg font-bold text-brand-dark">
-              FT
+              {initials}
             </span>
-            <div>
-              <p className="font-semibold">Your FlipTally</p>
-              <p className="text-sm text-muted">V0.0 beta · self-hosted</p>
+            <div className="min-w-0">
+              <p className="truncate font-semibold">{user.name}</p>
+              <p className="truncate text-sm text-muted">{user.email}</p>
+              <p className="text-xs text-muted">
+                {user.role === "ADMIN" ? "Admin" : "User"} · V0.0 beta · self-hosted
+              </p>
             </div>
           </div>
         </section>
+
+        {passwordChanged && (
+          <p role="status" className="mt-3 rounded-xl bg-brand-light px-3 py-2 text-sm text-brand-dark">
+            Password changed. Your other devices have been signed out.
+          </p>
+        )}
+
+        <nav className="mt-4 overflow-hidden rounded-2xl border border-border bg-surface">
+          {user.role === "ADMIN" && <MenuLink href="/admin/users" label="Admin · Users" />}
+          <MenuLink href="/account/password" label="Change password" />
+          <SignOutButton className="flex w-full items-center justify-between px-4 py-3.5 text-left text-sm font-medium text-accent" />
+        </nav>
 
         <nav className="mt-4 overflow-hidden rounded-2xl border border-border bg-surface">
           <MenuLink href="/help" label="Help · How FlipTally works" />
