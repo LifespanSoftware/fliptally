@@ -21,6 +21,11 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   deleted, imported and exported (without item names or amounts), and the recovery
   command. Searchable, filterable, exportable as CSV, and old entries are removed daily
   after a year (`FLIPTALLY_AUDIT_DAYS` to change it).
+- **Signed-in devices** (Me → Signed-in devices) — every device you're signed in on, with
+  browser, IP address and when it was last used; sign out one device, or **sign out
+  other devices** at once. Admins can also **sign a user out everywhere** from the Users
+  page, which shows how many devices each person is signed in on. All of these are in the
+  audit log.
 - **Change password and Sign out** on the Me page.
 - **Locked-out recovery** — `node scripts/create-admin.mjs --email you@example.com` on
   the server makes or restores an admin with a temporary password.
@@ -49,6 +54,9 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Search the audit log for "failed" and choose "Users" under Show: each narrows the list; Clear filters brings everything back.
 - Export CSV on the audit log: the file opens in a spreadsheet, and "Exported the audit log" appears in the log.
 - Add a sale named "Test item": the audit log shows "Added a sale" but never the words "Test item".
+- Sign in on your phone and a computer, then open Me → Signed-in devices on the phone: both are listed, the phone marked "This device".
+- Tap "Sign out other devices": the computer's next page load goes to the sign-in screen, and the phone stays signed in.
+- On the Users page, "Sign out everywhere" for a user who is signed in: their device count drops to 0 and they have to sign in again.
 
 - **Installable app** — a web app manifest (`src/app/manifest.ts`) with generated brand
   icons, so FlipTally can be added to a phone or desktop home screen.

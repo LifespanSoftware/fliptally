@@ -3,7 +3,7 @@
 import { useState } from "react";
 import type { PublicUser } from "@/lib/users";
 
-type Row = PublicUser & { sales: number };
+type Row = PublicUser & { sales: number; devices: number };
 type Notice = { kind: "password"; email: string; password: string; created: boolean } | null;
 
 async function call(url: string, method: string, body?: unknown) {
@@ -24,7 +24,7 @@ export default function UsersAdmin({ meId, initialUsers }: { meId: string; initi
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
 
-  function replace(user: PublicUser) {
+  function replace(user: Partial<Row> & { id: string }) {
     setUsers((list) => list.map((u) => (u.id === user.id ? { ...u, ...user } : u)));
   }
 
@@ -85,7 +85,7 @@ export default function UsersAdmin({ meId, initialUsers }: { meId: string; initi
                     </p>
                     <p className="truncate text-sm text-muted">{u.email}</p>
                     <p className="mt-1 text-xs text-muted">
-                      {u.sales} sale{u.sales === 1 ? "" : "s"} ·{" "}
+                      {u.sales} sale{u.sales === 1 ? "" : "s"} · signed in on {u.devices} device{u.devices === 1 ? "" : "s"} ·{" "}
                       {u.lastSignInAt ? `last signed in ${new Date(u.lastSignInAt).toLocaleDateString("en-GB")}` : "never signed in"}
                       {u.mustChangePassword && " · must choose a password"}
                     </p>
@@ -104,7 +104,7 @@ export default function UsersAdmin({ meId, initialUsers }: { meId: string; initi
                           run(async () => {
                             if (!confirm(`Reset the password for ${u.email}? They'll be signed out everywhere.`)) return;
                             const { temporaryPassword } = await call(`/api/admin/users/${u.id}/reset-password`, "POST");
-                            replace({ ...u, mustChangePassword: true });
+                            replace({ id: u.id, mustChangePassword: true, devices: 0 });
                             setNotice({ kind: "password", email: u.email, password: temporaryPassword, created: false });
                           })
                         }
@@ -115,12 +115,25 @@ export default function UsersAdmin({ meId, initialUsers }: { meId: string; initi
                         onClick={() =>
                           run(async () => {
                             const { user } = await call(`/api/admin/users/${u.id}`, "PATCH", { blocked: !u.blocked });
-                            replace(user);
+                            replace(user.blocked ? { ...user, devices: 0 } : user);
                           })
                         }
                       >
                         {u.blocked ? "Unblock" : "Block"}
                       </SmallButton>
+                      {u.devices > 0 && (
+                        <SmallButton
+                          onClick={() =>
+                            run(async () => {
+                              if (!confirm(`Sign ${u.email} out on all ${u.devices} device${u.devices === 1 ? "" : "s"}? Their account stays as it is.`)) return;
+                              await call(`/api/admin/users/${u.id}/sign-out`, "POST");
+                              replace({ id: u.id, devices: 0 });
+                            })
+                          }
+                        >
+                          Sign out everywhere
+                        </SmallButton>
+                      )}
                       <SmallButton
                         danger
                         onClick={() =>
@@ -151,7 +164,7 @@ export default function UsersAdmin({ meId, initialUsers }: { meId: string; initi
             onSave={(values) =>
               run(async () => {
                 const { user, temporaryPassword } = await call("/api/admin/users", "POST", values);
-                setUsers((list) => [...list, { ...user, sales: 0 }]);
+                setUsers((list) => [...list, { ...user, sales: 0, devices: 0 }]);
                 setNotice({ kind: "password", email: user.email, password: temporaryPassword, created: true });
                 setAdding(false);
               })

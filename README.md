@@ -115,6 +115,9 @@ FlipTally has real accounts, each with **its own sales**: nobody sees anyone els
   reset a forgotten password. A temporary password must be changed at the next sign-in.
   FlipTally always keeps at least one active admin: the last one can't be demoted, blocked
   or deleted.
+- **Signed-in devices:** **Me → Signed-in devices** lists everywhere you're signed in, to
+  sign out one device or all the others. Admins can sign a user out everywhere from the
+  Users page.
 - **Sign-in:** sessions last 30 days. After 10 wrong passwords in 15 minutes from one
   address, or for one email, sign-in pauses for that address or email.
 - **Audit log:** admins get **Me → Admin · Audit log**: sign-ins (failed ones too), user

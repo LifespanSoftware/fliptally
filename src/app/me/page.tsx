@@ -43,6 +43,7 @@ export default async function MePage({ searchParams }: PageProps<"/me">) {
               <MenuLink href="/admin/audit" label="Admin · Audit log" />
             </>
           )}
+          <MenuLink href="/account/sessions" label="Signed-in devices" />
           <MenuLink href="/account/password" label="Change password" />
           <SignOutButton className="flex w-full items-center justify-between px-4 py-3.5 text-left text-sm font-medium text-accent" />
         </nav>

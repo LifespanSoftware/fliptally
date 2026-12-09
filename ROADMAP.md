@@ -36,9 +36,7 @@ knowingly shipped with:
 To match the other apps' admin areas. What good looks like, and which app to copy from: [ADMIN_STANDARD.md](https://github.com/LifespanSoftware/knowledge-bank/blob/main/ADMIN_STANDARD.md).
 
 Accounts, roles, the Users page and locked-out recovery are in (see below); the rest builds
-on them. The **Audit log** is in too. Natural next steps:
-**Sessions** (the `Session` table already records device, IP and last seen) and
-**Two-step sign-in**.
+on them. The **Audit log** and **Sessions** are in too. Natural next step: **Two-step sign-in**.
 
 ### Core
 
@@ -116,8 +114,9 @@ on them. The **Audit log** is in too. Natural next steps:
 
 ### Standard
 
-- **Sessions (standard).** A list of signed-in devices and "sign out other devices". Copy
-  DueBright (`src/pages/AdminSecurity.tsx`).
+- ~~**Sessions (standard).**~~ Done: `/account/sessions` lists your signed-in devices
+  (browser and OS from the user agent, IP, last used) with per-device sign-out and "sign
+  out other devices"; admins can sign a user out everywhere from `/admin/users`.
 - **Alerts (standard).** A bell in the admin area, plus email or push, for new errors,
   failed backups and full disks. Copy Knowledge Bank (`src/notify.ts`).
 - **Site settings (standard).** One admin page for the app's own settings. The Prisma
