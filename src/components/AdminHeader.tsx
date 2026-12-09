@@ -1,7 +1,10 @@
 import Link from "next/link";
 
 const TABS = [
+  { href: "/admin", label: "Status" },
   { href: "/admin/users", label: "Users" },
+  { href: "/admin/errors", label: "Errors" },
+  { href: "/admin/jobs", label: "Jobs" },
   { href: "/admin/audit", label: "Audit log" },
 ] as const;
 
@@ -15,13 +18,13 @@ export default function AdminHeader({ current, title, intro }: { current: string
         </svg>
         Me
       </Link>
-      <nav className="mt-3 flex gap-1 rounded-xl border border-border bg-surface p-1 text-sm font-semibold">
+      <nav className="mt-3 flex gap-1 overflow-x-auto rounded-xl border border-border bg-surface p-1 text-sm font-semibold">
         {TABS.map((tab) => (
           <Link
             key={tab.href}
             href={tab.href}
             aria-current={tab.href === current ? "page" : undefined}
-            className={`flex-1 rounded-lg py-1.5 text-center ${tab.href === current ? "bg-brand-light text-brand-dark" : "text-muted"}`}
+            className={`flex-1 whitespace-nowrap rounded-lg px-2 py-1.5 text-center ${tab.href === current ? "bg-brand-light text-brand-dark" : "text-muted"}`}
           >
             {tab.label}
           </Link>

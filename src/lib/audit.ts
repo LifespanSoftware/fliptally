@@ -34,6 +34,9 @@ export const ACTION_LABELS: Record<string, string> = {
   "sales.imported": "Imported sales from CSV",
   "sales.exported": "Exported sales",
   "audit.exported": "Exported the audit log",
+  "error.resolved": "Resolved an error",
+  "error.reopened": "Reopened an error",
+  "job.run": "Ran a scheduled job",
   "audit.pruned": "Removed old audit entries",
 };
 
@@ -46,6 +49,8 @@ export const ACTION_GROUPS = [
   { value: "sale", label: "Sales" },
   { value: "admin.", label: "Recovery" },
   { value: "audit.", label: "Audit log" },
+  { value: "error.", label: "Errors" },
+  { value: "job.", label: "Jobs" },
 ] as const;
 
 export function actionLabel(action: string) {

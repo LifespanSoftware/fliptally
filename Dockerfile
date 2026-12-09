@@ -42,12 +42,16 @@ COPY --from=builder /app/node_modules/prisma ./node_modules/prisma
 COPY --from=builder /app/node_modules/@prisma ./node_modules/@prisma
 # Locked-out recovery: docker exec -it <container> node scripts/create-admin.mjs --email you@example.com
 COPY scripts ./scripts
+# The in-app changelog and the status page read the release history from here.
+COPY CHANGELOG.md ./CHANGELOG.md
 COPY docker-entrypoint.sh ./docker-entrypoint.sh
 RUN chmod +x ./docker-entrypoint.sh
 
 USER nextjs
 
 EXPOSE 3000
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+  CMD wget -qO- http://127.0.0.1:3000/api/health || exit 1
 VOLUME ["/data"]
 
 ENTRYPOINT ["./docker-entrypoint.sh"]

@@ -64,7 +64,7 @@ const SECTIONS: Section[] = [
       "Manage your account, export all your data, revisit this Help page or the Changelog, and jump straight to HMRC's own guidance.",
     tips: [
       "“Export all sales (CSV)” downloads every sale you've ever logged, not just the current tax year.",
-      "Change your password or sign out here. Admins also get “Admin · Users” to add people, reset a forgotten password, or block an account.",
+      "Change your password or sign out here. Admins also get “Admin”: the status page, users, errors, scheduled jobs and the audit log.",
       "Each person signed in to FlipTally sees only their own sales.",
     ],
   },

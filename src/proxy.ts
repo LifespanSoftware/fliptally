@@ -12,6 +12,8 @@ const PUBLIC_PATHS = new Set([
   "/login/verify",
   "/api/login/verify",
   "/api/setup",
+  "/api/health",
+  "/api/errors",
   // Service worker, manifest and app icons must stay reachable without a
   // session cookie so an installed/offline PWA shell can always load.
   "/sw.js",

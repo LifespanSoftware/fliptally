@@ -36,9 +36,11 @@ knowingly shipped with:
 To match the other apps' admin areas. What good looks like, and which app to copy from: [ADMIN_STANDARD.md](https://github.com/LifespanSoftware/knowledge-bank/blob/main/ADMIN_STANDARD.md).
 
 Accounts, roles, the Users page and locked-out recovery are in (see below); the rest builds
-on them. The **Audit log**, **Sessions** and **Two-step sign-in** are in too. Natural next steps:
-**Encrypted secrets** (which would also cover the two-step secrets), then **Health
-endpoint** and **Status page**.
+on them. The **Audit log**, **Sessions**, **Two-step sign-in**, **Encrypted secrets**,
+**Health endpoint**, **Status page**, **Error log**, **Scheduled jobs** and **Version and
+changelog from one source** are in too. Natural next steps: **Backups** (which would add
+a job to the Jobs page), then the **Claude connector** (whose read tools can now be built
+on the status, errors and jobs pages) and the **Daily checklist**.
 
 ### Core
 
@@ -54,32 +56,35 @@ endpoint** and **Status page**.
   `/login/verify`, rate limited, and codes can't be reused. Admins can reset it for a user,
   and `scripts/create-admin.mjs` turns it off. Optional per user for now. Still to do:
   **passkeys**, and possibly **requiring two-step for admins**.
-- **Encrypted secrets (core).** Keys and passwords (S3, email, Knowledge Bank) set on the
-  admin page and stored encrypted (AES-256-GCM), never shown again. Copy Knowledge Bank
-  (`src/settings.ts`) or LoopyKin (`server/utils/secret-box.ts`). The two-step secrets
-  (`User.totpSecret`) are stored as plain text today and should move into this too.
+- ~~**Encrypted secrets (core).**~~ Done for what exists today: `src/lib/secretBox.ts`
+  (AES-256-GCM, `enc:v1:` values) encrypts the two-step secrets and the generated session
+  secret. The key is `FLIPTALLY_ENCRYPTION_KEY` or a key file next to the database; older
+  plain values are encrypted by a start-up job. Still to do when they exist: an admin
+  settings page for keys and passwords (S3, email, Knowledge Bank) that are stored with
+  it and never shown again.
 - ~~**Audit log (core).**~~ Done: `AuditEvent` table and `src/lib/audit.ts`
   (`record()`), admin page `/admin/audit` with search, filter and CSV export, pruned daily
   after `FLIPTALLY_AUDIT_DAYS` (default 365) from `src/instrumentation.ts`. Sign-ins
   (including failed and rate-limited ones), account and password changes, sales activity
   and the recovery command are logged. `actorType: "claude"` is ready for the Claude
-  connector to use once it exists. The daily prune should move onto the **Scheduled jobs**
-  page when that's built.
-- **Health endpoint (core).** `/api/health` with no sign-in, returning `ok` and the
-  version and checking the database. Copy DueBright (`server/routes/api/health.get.ts`).
-- **Status page (core).** An admin page that starts with "Needs attention", then version,
-  uptime, disk and database. Copy Knowledge Bank or LoopyKin.
-- **Error log with Resolve (core).** Server and browser errors grouped, with a count, first
-  and last seen and the stack; Resolve, reopening by itself if the error comes back. Copy
-  GameHubbie (`src/components/AdminErrorLog.tsx`) and Mileage Tracker
-  (`server/src/errors.js`).
+  connector to use once it exists. The daily prune is on the **Scheduled jobs** page.
+- ~~**Health endpoint (core).**~~ Done: `/api/health` (no sign-in) returns `ok`, the
+  version and a database check, 503 when the database fails; Docker's health check uses it.
+- ~~**Status page (core).**~~ Done: `/admin` starts with "Needs attention" (open errors,
+  failed or late jobs, low disk, leftover `FLIPTALLY_PASSCODE`), then tips, then version,
+  uptime, disk, database size, encryption key and counts.
+- ~~**Error log with Resolve (core).**~~ Done: `ErrorGroup` table and `src/lib/errors.ts`;
+  server errors via `onRequestError` in `src/instrumentation.ts` and `logError()`, browser
+  errors via `/api/errors` (rate limited). `/admin/errors` has Open and Resolved tabs,
+  Resolve, Reopen and Resolve all; a resolved error reopens when it comes back.
 - **Backups (core).** Back up now and on a daily schedule, keep the newest N, restore in
   the app after typing a confirmation and taking a safety backup, to a local folder, S3 or
   an SMB share, each with a Test button. This replaces "copy the SQLite file"; the
   export/import in "Database backups" above can stay as a migration path. Copy Knowledge
   Bank (`src/backup.ts`) and Mileage Tracker (`server/src/backup.js`) for restore.
-- **Scheduled jobs (core).** A list of every background job (backups, pruning) with last
-  run, next run, result and "Run now". Copy CMS (`src/pages/AdminScheduledJobs.tsx`).
+- ~~**Scheduled jobs (core).**~~ Done: `src/lib/jobs.ts` (a minute scheduler, state in
+  `JobState`) and `/admin/jobs` with last run, result, next run and Run now. Backups should
+  be added here when they're built.
 - **Claude connector (core).** A `/mcp` endpoint with OAuth sign-in (admins only), the
   standard read tools (`app_status`, `recent_errors`, `error_details`, `activity_log`,
   `backups`, `scheduled_jobs`), the "Let Claude suggest and request changes" switch (off by
@@ -87,10 +92,9 @@ endpoint** and **Status page**.
   `list_suggestions` and `mark_suggestion_added` for ideas that go into this roadmap. Copy
   Mileage Tracker (`server/src/connector.js`, `server/src/changes.js`) and DueBright
   (`server/utils/mcp.ts`).
-- **Version and changelog from one source (core).** Read the version from `package.json`
-  instead of the hard-coded "V0.0 beta" on the Me page, and build the in-app changelog
-  page (today hand-written in `src/app/changelog/page.tsx`) from `CHANGELOG.md`. Copy
-  LoopyKin or CMS (`src/pages/VersionHistory.tsx`).
+- ~~**Version and changelog from one source (core).**~~ Done: `src/lib/version.ts` reads
+  `package.json`; `/changelog` is built from `CHANGELOG.md` (`src/lib/changelog.ts`), and the
+  Status page flags a mismatch between them.
 - **Daily checklist (core).** Each day in `CHANGELOG.md` ends with `### Try it` lines; the
   app shows them with Pass/Fail, and the connector's `checklist` and `save_check` read and
   test them. Copy Knowledge Bank (`src/checklist.ts`) or Marquee (`src/checks.js`).

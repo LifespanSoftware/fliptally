@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { apiUser } from "@/lib/auth";
+import { logError } from "@/lib/errors";
 import { record, requestMeta } from "@/lib/audit";
 import { parseSaleInput, ValidationError } from "@/lib/validation";
 
@@ -25,7 +26,7 @@ export async function POST(request: NextRequest) {
     if (err instanceof ValidationError) {
       return NextResponse.json({ error: err.message }, { status: 400 });
     }
-    console.error(err);
+    await logError(err, { path: request.nextUrl.pathname });
     return NextResponse.json({ error: "Something went wrong saving that sale." }, { status: 500 });
   }
 }

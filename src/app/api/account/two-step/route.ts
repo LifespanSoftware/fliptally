@@ -5,6 +5,7 @@ import { apiUser } from "@/lib/auth";
 import { record, requestMeta } from "@/lib/audit";
 import { verifyPassword } from "@/lib/password";
 import { checkLimit, recordFailure, TooManyAttempts } from "@/lib/rateLimit";
+import { decryptSecret, encryptSecret } from "@/lib/secretBox";
 import {
   clearTwoStep,
   groupSecret,
@@ -52,7 +53,7 @@ export async function POST(request: NextRequest) {
       const denied = await passwordOk();
       if (denied) return denied;
       const secret = newTotpSecret();
-      await prisma.user.update({ where: { id: user.id }, data: { totpPendingSecret: secret } });
+      await prisma.user.update({ where: { id: user.id }, data: { totpPendingSecret: encryptSecret(secret) } });
       const uri = otpauthUri(secret, user.email);
       const qr = await QRCode.toDataURL(uri, { margin: 1, width: 240, errorCorrectionLevel: "M" });
       return NextResponse.json({ uri, qr, key: groupSecret(secret) });
@@ -62,7 +63,7 @@ export async function POST(request: NextRequest) {
       if (!user.totpPendingSecret) {
         return NextResponse.json({ error: "Start setting up two-step sign-in first." }, { status: 400 });
       }
-      const step = matchTotp(user.totpPendingSecret, String(body.code ?? ""), null);
+      const step = matchTotp(decryptSecret(user.totpPendingSecret), String(body.code ?? ""), null);
       if (step === null) {
         return NextResponse.json(
           { error: "That code doesn't match. Check you added the newest FlipTally entry, and try the next code." },
