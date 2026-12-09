@@ -36,6 +36,9 @@ export default function SaleForm({
     sale ? sale.dateSold.slice(0, 10) : todayInputValue()
   );
   const [photoUrl, setPhotoUrl] = useState<string | null>(sale?.photoUrl ?? null);
+  // Only send the photo when it changed, so an edit doesn't re-upload it every time.
+  const [photoChanged, setPhotoChanged] = useState(false);
+  const [photoBusy, setPhotoBusy] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -53,17 +56,21 @@ export default function SaleForm({
   }
 
   async function handlePhoto(file: File) {
-    if (file.size > 1_500_000) {
-      setError("That photo is a bit large — try one under 1.5MB.");
-      return;
+    setError(null);
+    setPhotoBusy(true);
+    try {
+      setPhotoUrl(await shrinkPhoto(file));
+      setPhotoChanged(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Couldn't read that photo.");
+    } finally {
+      setPhotoBusy(false);
     }
-    const dataUrl = await new Promise<string>((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(reader.result as string);
-      reader.onerror = reject;
-      reader.readAsDataURL(file);
-    });
-    setPhotoUrl(dataUrl);
+  }
+
+  function removePhoto() {
+    setPhotoUrl(null);
+    setPhotoChanged(true);
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -79,7 +86,7 @@ export default function SaleForm({
       paidFor: parseFloat(paidFor) || 0,
       fees: parseFloat(fees) || 0,
       dateSold,
-      photoUrl,
+      ...(photoChanged || mode === "create" ? { photoUrl } : {}),
     };
 
     try {
@@ -191,9 +198,25 @@ export default function SaleForm({
           </Field>
         </div>
 
+        {photoUrl && (
+          <div className="flex items-center gap-3 rounded-xl border border-border bg-surface p-2">
+            <a href={photoUrl} target="_blank" rel="noreferrer" className="shrink-0" aria-label="Open the receipt photo full size">
+              {/* eslint-disable-next-line @next/next/no-img-element -- a data URL, nothing for next/image to optimise */}
+              <img src={photoUrl} alt="Receipt photo" className="h-16 w-16 rounded-lg object-cover" />
+            </a>
+            <div className="min-w-0 flex-1 text-sm">
+              <p className="font-semibold">Receipt photo</p>
+              <p className="text-xs text-muted">Tap it to see it full size</p>
+            </div>
+            <button type="button" onClick={removePhoto} className="rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-accent">
+              Remove
+            </button>
+          </div>
+        )}
+
         <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-surface px-4 py-3.5 text-sm font-medium text-muted">
           <CameraIcon />
-          {photoUrl ? "Receipt photo added — tap to change" : "Add receipt photo (optional)"}
+          {photoBusy ? "Preparing photo…" : photoUrl ? "Change receipt photo" : "Add receipt photo (optional)"}
           <input
             type="file"
             accept="image/*"
@@ -279,6 +302,39 @@ function MoneyInput({
       />
     </div>
   );
+}
+
+const MAX_SIDE = 1600;
+const MAX_DATA_URL = 2_000_000; // keep in step with MAX_PHOTO_CHARS in src/lib/validation.ts
+
+/**
+ * Phone photos are often several MB. Shrink to at most 1600px on the long side as a
+ * JPEG, lowering quality until it fits, so it can be stored with the sale.
+ */
+async function shrinkPhoto(file: File): Promise<string> {
+  if (!file.type.startsWith("image/")) throw new Error("Choose a photo or image file.");
+  let bitmap: ImageBitmap;
+  try {
+    bitmap = await createImageBitmap(file);
+  } catch {
+    throw new Error("Couldn't open that image. Try a JPEG or PNG photo.");
+  }
+  const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Couldn't prepare that photo.");
+  ctx.fillStyle = "#fff"; // transparent PNGs would otherwise turn black as JPEG
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+
+  for (const quality of [0.82, 0.7, 0.55, 0.4]) {
+    const dataUrl = canvas.toDataURL("image/jpeg", quality);
+    if (dataUrl.length <= MAX_DATA_URL) return dataUrl;
+  }
+  throw new Error("That photo is too detailed to store. Try cropping it first.");
 }
 
 function CameraIcon() {

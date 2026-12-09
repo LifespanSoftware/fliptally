@@ -18,7 +18,7 @@ export default async function HomePage() {
   const check = hmrcCheck(sales, today.getFullYear());
   const startYear = ukTaxYearStart(today);
   const summary = taxYearSummary(sales, startYear);
-  const recent = sales.slice(0, 3).map(toSaleDTO);
+  const recent = sales.slice(0, 3).map((s) => toSaleDTO(s));
 
   const statusStyles: Record<typeof check.status, string> = {
     "On track": "bg-brand-light text-brand-dark",

@@ -80,7 +80,7 @@ export default async function AuditPage({ searchParams }: PageProps<"/admin/audi
       ) : (
         <ul className="mt-3 overflow-hidden rounded-2xl border border-border bg-surface">
           {events.map((e, i) => {
-            const failed = e.action === "auth.signin_failed" || e.action === "auth.rate_limited" || e.action === "auth.signin_blocked";
+            const failed = ["auth.signin_failed", "auth.two_step_failed", "auth.rate_limited", "auth.signin_blocked"].includes(e.action);
             return (
               <li key={e.id} className={`px-4 py-3 ${i === events.length - 1 ? "" : "border-b border-border"}`}>
                 <div className="flex items-start justify-between gap-3">

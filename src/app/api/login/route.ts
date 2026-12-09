@@ -6,6 +6,7 @@ import { record, requestMeta } from "@/lib/audit";
 import { checkLimit, clearLimit, recordFailure, signInKeys, TooManyAttempts } from "@/lib/rateLimit";
 import { createSession, SESSION_COOKIE, sessionCookieOptions } from "@/lib/session";
 import { normaliseEmail } from "@/lib/users";
+import { CHALLENGE_COOKIE, makeChallenge, twoStepOn } from "@/lib/twoStep";
 
 const WRONG = "That email and password don't match an account.";
 
@@ -51,6 +52,16 @@ export async function POST(request: NextRequest) {
   }
 
   await clearLimit(keys);
+
+  // Two-step sign-in: the password was right, now ask for the authenticator code.
+  // No session yet, just a 5-minute signed cookie naming the user.
+  if (twoStepOn(user)) {
+    const challenge = await makeChallenge(user.id);
+    const res = NextResponse.json({ ok: true, twoStep: true });
+    res.cookies.set(CHALLENGE_COOKIE, challenge.value, sessionCookieOptions(challenge.expires));
+    return res;
+  }
+
   await prisma.user.update({ where: { id: user.id }, data: { lastSignInAt: new Date() } });
   const { cookieValue, expiresAt } = await createSession(user.id, {
     userAgent: request.headers.get("user-agent"),

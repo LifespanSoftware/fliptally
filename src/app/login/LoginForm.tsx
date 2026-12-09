@@ -28,6 +28,10 @@ export default function LoginForm({ next }: { next: string }) {
         setSubmitting(false);
         return;
       }
+      if (data.twoStep) {
+        router.replace(`/login/verify?next=${encodeURIComponent(next)}`);
+        return;
+      }
       router.replace(data.mustChangePassword ? "/account/password" : next);
       router.refresh();
     } catch {

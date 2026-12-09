@@ -26,9 +26,21 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   other devices** at once. Admins can also **sign a user out everywhere** from the Users
   page, which shows how many devices each person is signed in on. All of these are in the
   audit log.
+- **Two-step sign-in** (Me → Two-step sign-in) — after your password, a 6-digit code from
+  an authenticator app. Set up by scanning a QR code, tapping "Open in authenticator app"
+  on the phone, or typing the key. You get 10 one-time recovery codes for a lost phone.
+  Turning it off or making new codes asks for your password. Admins can reset it for a
+  user from the Users page, and the recovery command turns it off too. Wrong codes are
+  limited like passwords, a code can't be used twice, and all of it is in the audit log.
 - **Change password and Sign out** on the Me page.
 - **Locked-out recovery** — `node scripts/create-admin.mjs --email you@example.com` on
   the server makes or restores an admin with a temporary password.
+
+### Fixed
+
+- **Receipt photos now save.** They were silently dropped when a sale was saved. Photos
+  are now shrunk on your phone (to 1600px, under 2MB) instead of being refused when they
+  are over 1.5MB, show on the edit screen (tap for full size), and can be removed.
 
 ### Changed
 
@@ -57,6 +69,11 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Sign in on your phone and a computer, then open Me → Signed-in devices on the phone: both are listed, the phone marked "This device".
 - Tap "Sign out other devices": the computer's next page load goes to the sign-in screen, and the phone stays signed in.
 - On the Users page, "Sign out everywhere" for a user who is signed in: their device count drops to 0 and they have to sign in again.
+- Me → Two-step sign-in → Turn on: scan the QR code (or tap "Open in authenticator app" on the phone), enter the code, and 10 recovery codes appear.
+- Sign out and back in: after the password, FlipTally asks for the 6-digit code, and the right code signs you in.
+- On the code screen, tap "Lost your phone? Use a recovery code": one of the saved codes signs you in once; the same code a second time is refused.
+- On the Users page, "Reset 2-step" for a user: they can then sign in with just their password.
+- Add a sale with a photo taken on your phone: it saves, shows on the sale's edit screen, opens full size when tapped, and "Remove" takes it off.
 
 - **Installable app** — a web app manifest (`src/app/manifest.ts`) with generated brand
   icons, so FlipTally can be added to a phone or desktop home screen.
@@ -99,7 +116,7 @@ Vinted, eBay, Depop and similar platforms.
 - No live integrations with Vinted, eBay or Depop — sales are logged manually or imported
   via CSV.
 - Receipt photos are stored inline in the database; very large images are rejected rather
-  than resized.
+  than resized. _(Since fixed: photos are now resized; see Unreleased.)_
 - FlipTally gives general guidance based on published HMRC thresholds, not tax advice.
   Always check current rules on [gov.uk](https://www.gov.uk) or with an accountant.
 

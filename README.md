@@ -115,6 +115,10 @@ FlipTally has real accounts, each with **its own sales**: nobody sees anyone els
   reset a forgotten password. A temporary password must be changed at the next sign-in.
   FlipTally always keeps at least one active admin: the last one can't be demoted, blocked
   or deleted.
+- **Two-step sign-in:** **Me → Two-step sign-in** adds a 6-digit code from an
+  authenticator app after the password, with 10 one-time recovery codes. Admins can
+  reset it for someone who lost their phone, and the recovery command below turns it
+  off for the account it restores.
 - **Signed-in devices:** **Me → Signed-in devices** lists everywhere you're signed in, to
   sign out one device or all the others. Admins can sign a user out everywhere from the
   Users page.

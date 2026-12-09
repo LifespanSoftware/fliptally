@@ -9,12 +9,16 @@ export const ACTION_LABELS: Record<string, string> = {
   "auth.setup": "Set up FlipTally (first admin)",
   "auth.signin": "Signed in",
   "auth.signin_failed": "Failed sign-in",
+  "auth.two_step_failed": "Wrong two-step code",
   "auth.signin_blocked": "Sign-in refused: account blocked",
   "auth.rate_limited": "Sign-in paused: too many attempts",
   "auth.signout": "Signed out",
   "auth.signout_others": "Signed out other devices",
   "auth.device_signed_out": "Signed out a device",
   "account.password_changed": "Changed own password",
+  "account.two_step_enabled": "Turned on two-step sign-in",
+  "account.two_step_disabled": "Turned off two-step sign-in",
+  "account.recovery_codes_new": "Made new recovery codes",
   "user.created": "Added a user",
   "user.updated": "Edited a user",
   "user.blocked": "Blocked a user",
@@ -22,6 +26,7 @@ export const ACTION_LABELS: Record<string, string> = {
   "user.deleted": "Deleted a user",
   "user.password_reset": "Reset a user's password",
   "user.signed_out": "Signed a user out everywhere",
+  "user.two_step_reset": "Reset a user's two-step sign-in",
   "admin.recovered": "Admin restored from the server command",
   "sale.created": "Added a sale",
   "sale.updated": "Edited a sale",
@@ -35,7 +40,7 @@ export const ACTION_LABELS: Record<string, string> = {
 /** Filter groups for the audit page, by action prefix. */
 export const ACTION_GROUPS = [
   { value: "auth.", label: "Sign-in" },
-  { value: "auth.signin_failed", label: "Failed sign-ins" },
+  { value: "fail", label: "Failed sign-ins" },
   { value: "user.", label: "Users" },
   { value: "account.", label: "Passwords" },
   { value: "sale", label: "Sales" },
@@ -126,7 +131,9 @@ export function auditWhere(filter: AuditFilter): Prisma.AuditEventWhereInput {
       ],
     });
   }
-  if (filter.group) {
+  if (filter.group === "fail") {
+    and.push({ action: { in: ["auth.signin_failed", "auth.two_step_failed", "auth.rate_limited", "auth.signin_blocked"] } });
+  } else if (filter.group) {
     and.push(
       filter.group.endsWith(".") || filter.group === "sale"
         ? { action: { startsWith: filter.group } }

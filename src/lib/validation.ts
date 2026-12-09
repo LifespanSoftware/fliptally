@@ -9,6 +9,24 @@ export interface SaleInput {
   fees: number;
   dateSold: string;
   notes?: string | null;
+  /** Only present when the request included photoUrl: null removes the photo. */
+  photoUrl?: string | null;
+}
+
+// Receipt photos are stored as data URLs (see ROADMAP "Photo storage off the database").
+// The form shrinks photos to well under 1.5MB before sending; base64 adds about a third.
+export const MAX_PHOTO_CHARS = 2_100_000;
+const PHOTO_PREFIX = /^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/]+=*$/;
+
+export function parsePhoto(value: unknown): string | null {
+  if (value === null || value === undefined || value === "") return null;
+  if (typeof value !== "string" || !PHOTO_PREFIX.test(value)) {
+    throw new ValidationError("That receipt photo isn't a JPEG, PNG, WebP or GIF image.");
+  }
+  if (value.length > MAX_PHOTO_CHARS) {
+    throw new ValidationError("That receipt photo is too large — try a smaller one.");
+  }
+  return value;
 }
 
 export class ValidationError extends Error {}
@@ -43,7 +61,9 @@ export function parseSaleInput(body: unknown): SaleInput {
 
   const notes = b.notes ? String(b.notes).trim().slice(0, 2000) : null;
 
-  return { itemName: itemName.slice(0, 200), platform, reason, soldFor, paidFor, fees, dateSold: dateSold.toISOString(), notes };
+  const input: SaleInput = { itemName: itemName.slice(0, 200), platform, reason, soldFor, paidFor, fees, dateSold: dateSold.toISOString(), notes };
+  if ("photoUrl" in b) input.photoUrl = parsePhoto(b.photoUrl);
+  return input;
 }
 
 function toNumber(v: unknown): number | null {

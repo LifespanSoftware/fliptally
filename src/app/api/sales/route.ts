@@ -8,7 +8,8 @@ export async function GET() {
   const auth = await apiUser();
   if (auth instanceof NextResponse) return auth;
   const sales = await prisma.sale.findMany({ where: { userId: auth.user.id }, orderBy: { dateSold: "desc" } });
-  return NextResponse.json({ sales });
+  // Photos can be large: fetch one with GET /api/sales/[id].
+  return NextResponse.json({ sales: sales.map(({ photoUrl, ...s }) => ({ ...s, hasPhoto: Boolean(photoUrl) })) });
 }
 
 export async function POST(request: NextRequest) {
@@ -19,7 +20,7 @@ export async function POST(request: NextRequest) {
     const input = parseSaleInput(body);
     const sale = await prisma.sale.create({ data: { ...input, userId: auth.user.id } });
     await record({ user: auth.user }, "sale.created", { target: { type: "sale", id: sale.id }, meta: requestMeta(request.headers) });
-    return NextResponse.json({ sale }, { status: 201 });
+    return NextResponse.json({ sale: { ...sale, photoUrl: undefined, hasPhoto: Boolean(sale.photoUrl) } }, { status: 201 });
   } catch (err) {
     if (err instanceof ValidationError) {
       return NextResponse.json({ error: err.message }, { status: 400 });

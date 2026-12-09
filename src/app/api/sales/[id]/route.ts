@@ -28,7 +28,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Params }
     if (count === 0) return NextResponse.json({ error: "Sale not found." }, { status: 404 });
     await record({ user: auth.user }, "sale.updated", { target: { type: "sale", id }, meta: requestMeta(request.headers) });
     const sale = await prisma.sale.findUnique({ where: { id } });
-    return NextResponse.json({ sale });
+    return NextResponse.json({ sale: sale && { ...sale, photoUrl: undefined, hasPhoto: Boolean(sale.photoUrl) } });
   } catch (err) {
     if (err instanceof ValidationError) {
       return NextResponse.json({ error: err.message }, { status: 400 });
