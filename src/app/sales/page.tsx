@@ -13,7 +13,7 @@ export default async function SalesPage() {
   return (
     <div>
       <TopBar />
-      <SalesList sales={sales.map(toSaleDTO)} />
+      <SalesList sales={sales.map((s) => toSaleDTO(s))} />
     </div>
   );
 }

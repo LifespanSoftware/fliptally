@@ -22,7 +22,9 @@ export interface SaleDTO {
   paidFor: number;
   fees: number;
   dateSold: string;
+  /** Only filled in where the photo is shown (the edit screen); lists just get hasPhoto. */
   photoUrl: string | null;
+  hasPhoto: boolean;
   notes: string | null;
 }
 
@@ -37,9 +39,18 @@ export function toSaleDTO(sale: {
   dateSold: Date | string;
   photoUrl: string | null;
   notes: string | null;
-}): SaleDTO {
+}, opts: { includePhoto?: boolean } = {}): SaleDTO {
   return {
-    ...sale,
+    id: sale.id,
+    itemName: sale.itemName,
+    platform: sale.platform,
+    reason: sale.reason,
+    soldFor: sale.soldFor,
+    paidFor: sale.paidFor,
+    fees: sale.fees,
+    notes: sale.notes,
     dateSold: new Date(sale.dateSold).toISOString(),
+    hasPhoto: Boolean(sale.photoUrl),
+    photoUrl: opts.includePhoto ? sale.photoUrl : null,
   };
 }

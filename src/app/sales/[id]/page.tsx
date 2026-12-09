@@ -14,5 +14,5 @@ export default async function EditSalePage({
   const sale = await prisma.sale.findFirst({ where: { id, userId: user.id } });
   if (!sale) notFound();
 
-  return <SaleForm mode="edit" sale={toSaleDTO(sale)} />;
+  return <SaleForm mode="edit" sale={toSaleDTO(sale, { includePhoto: true })} />;
 }
