@@ -66,6 +66,18 @@ try {
     const claimed = first
       ? (await tx.sale.updateMany({ where: { userId: null }, data: { userId: user.id } })).count
       : 0;
+    // Same shape as src/lib/audit.ts record().
+    await tx.auditEvent.create({
+      data: {
+        actorType: "system",
+        actorEmail: "create-admin command",
+        action: "admin.recovered",
+        targetType: "user",
+        targetId: user.id,
+        targetLabel: email,
+        detail: `${existing ? "existing account made an active admin" : "new admin account"}, temporary password${claimed ? `, ${claimed} existing sale(s) given to it` : ""}`,
+      },
+    });
     return { created: !existing, claimed };
   });
 

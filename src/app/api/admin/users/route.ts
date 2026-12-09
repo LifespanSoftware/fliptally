@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { apiUser } from "@/lib/auth";
+import { record, requestMeta } from "@/lib/audit";
 import { hashPassword, temporaryPassword } from "@/lib/password";
 import { emailProblem, isRole, normaliseEmail, publicUser } from "@/lib/users";
 
@@ -32,7 +33,11 @@ export async function POST(request: NextRequest) {
     const user = await prisma.user.create({
       data: { name, email, role, passwordHash: await hashPassword(password), mustChangePassword: true },
     });
-    console.info(`[admin] ${auth.user.email} added user ${email} (${role})`);
+    await record({ user: auth.user }, "user.created", {
+      target: { type: "user", id: user.id, label: user.email },
+      detail: `${role === "ADMIN" ? "Admin" : "User"}, temporary password`,
+      meta: requestMeta(request.headers),
+    });
     return NextResponse.json({ user: publicUser(user), temporaryPassword: password }, { status: 201 });
   } catch (err) {
     if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {

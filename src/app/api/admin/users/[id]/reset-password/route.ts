@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { apiUser } from "@/lib/auth";
+import { record, requestMeta } from "@/lib/audit";
 import { hashPassword, temporaryPassword } from "@/lib/password";
 import { endSessionsForUser } from "@/lib/session";
 
@@ -8,7 +9,7 @@ import { endSessionsForUser } from "@/lib/session";
  * Gives the user a new temporary password (returned once, for the admin to pass on),
  * signs them out everywhere, and makes them choose their own at next sign-in.
  */
-export async function POST(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const auth = await apiUser({ admin: true });
   if (auth instanceof NextResponse) return auth;
   const { id } = await params;
@@ -23,6 +24,10 @@ export async function POST(_request: NextRequest, { params }: { params: Promise<
   if (!user) return NextResponse.json({ error: "User not found." }, { status: 404 });
 
   await endSessionsForUser(user.id);
-  console.info(`[admin] ${auth.user.email} reset the password for ${user.email}`);
+  await record({ user: auth.user }, "user.password_reset", {
+    target: { type: "user", id: user.id, label: user.email },
+    detail: "temporary password, signed out everywhere",
+    meta: requestMeta(request.headers),
+  });
   return NextResponse.json({ temporaryPassword: password });
 }

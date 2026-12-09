@@ -36,9 +36,9 @@ knowingly shipped with:
 To match the other apps' admin areas. What good looks like, and which app to copy from: [ADMIN_STANDARD.md](https://github.com/LifespanSoftware/knowledge-bank/blob/main/ADMIN_STANDARD.md).
 
 Accounts, roles, the Users page and locked-out recovery are in (see below); the rest builds
-on them. Natural next steps: the **Audit log** (the account changes only go to the server
-log today), **Sessions** (the `Session` table already records device, IP and last seen),
-and **Two-step sign-in**.
+on them. The **Audit log** is in too. Natural next steps:
+**Sessions** (the `Session` table already records device, IP and last seen) and
+**Two-step sign-in**.
 
 ### Core
 
@@ -54,8 +54,13 @@ and **Two-step sign-in**.
 - **Encrypted secrets (core).** Keys and passwords (S3, email, Knowledge Bank) set on the
   admin page and stored encrypted (AES-256-GCM), never shown again. Copy Knowledge Bank
   (`src/settings.ts`) or LoopyKin (`server/utils/secret-box.ts`).
-- **Audit log (core).** Who did what and when, including Claude's changes and failed
-  sign-ins; searchable, exportable, pruned on a schedule. Copy LoopyKin and Knowledge Bank.
+- ~~**Audit log (core).**~~ Done: `AuditEvent` table and `src/lib/audit.ts`
+  (`record()`), admin page `/admin/audit` with search, filter and CSV export, pruned daily
+  after `FLIPTALLY_AUDIT_DAYS` (default 365) from `src/instrumentation.ts`. Sign-ins
+  (including failed and rate-limited ones), account and password changes, sales activity
+  and the recovery command are logged. `actorType: "claude"` is ready for the Claude
+  connector to use once it exists. The daily prune should move onto the **Scheduled jobs**
+  page when that's built.
 - **Health endpoint (core).** `/api/health` with no sign-in, returning `ok` and the
   version and checking the database. Copy DueBright (`server/routes/api/health.get.ts`).
 - **Status page (core).** An admin page that starts with "Needs attention", then version,

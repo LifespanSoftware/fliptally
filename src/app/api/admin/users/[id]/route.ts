@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { apiUser } from "@/lib/auth";
+import { describeChanges, record, requestMeta } from "@/lib/audit";
 import { endSessionsForUser } from "@/lib/session";
 import {
   assertKeepsAnAdmin,
@@ -45,18 +46,28 @@ export async function PATCH(request: NextRequest, { params }: { params: Params }
   }
 
   try {
-    const user = await prisma.$transaction(async (tx) => {
+    const result = await prisma.$transaction(async (tx) => {
       const before = await tx.user.findUnique({ where: { id } });
       if (!before) return null;
       await assertKeepsAnAdmin(tx, before, {
         role: (data.role as string | undefined) ?? before.role,
         blocked: (data.blocked as boolean | undefined) ?? before.blocked,
       });
-      return tx.user.update({ where: { id }, data });
+      return { before, user: await tx.user.update({ where: { id }, data }) };
     });
-    if (!user) return NextResponse.json({ error: "User not found." }, { status: 404 });
+    if (!result) return NextResponse.json({ error: "User not found." }, { status: 404 });
+    const { before, user } = result;
     if (user.blocked) await endSessionsForUser(user.id);
-    console.info(`[admin] ${auth.user.email} updated user ${user.email}: ${Object.keys(data).join(", ")}`);
+
+    const meta = requestMeta(request.headers);
+    const target = { type: "user", id: user.id, label: user.email };
+    const changes = describeChanges(before, user, { name: "name", email: "email", role: "role" }, (key, v) =>
+      key === "role" ? (v === "ADMIN" ? "Admin" : "User") : String(v)
+    );
+    if (changes) await record({ user: auth.user }, "user.updated", { target, detail: changes, meta });
+    if (before.blocked !== user.blocked) {
+      await record({ user: auth.user }, user.blocked ? "user.blocked" : "user.unblocked", { target, meta });
+    }
     return NextResponse.json({ user: publicUser(user) });
   } catch (err) {
     if (err instanceof UserRuleError) return NextResponse.json({ error: err.message }, { status: 400 });
@@ -68,7 +79,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Params }
 }
 
 /** Deletes the user and, with them, their sales and sessions. */
-export async function DELETE(_request: NextRequest, { params }: { params: Params }) {
+export async function DELETE(request: NextRequest, { params }: { params: Params }) {
   const auth = await apiUser({ admin: true });
   if (auth instanceof NextResponse) return auth;
   const { id } = await params;
@@ -81,11 +92,16 @@ export async function DELETE(_request: NextRequest, { params }: { params: Params
       const before = await tx.user.findUnique({ where: { id } });
       if (!before) return null;
       await assertKeepsAnAdmin(tx, before, null);
+      const sales = await tx.sale.count({ where: { userId: id } });
       await tx.user.delete({ where: { id } });
-      return before;
+      return { ...before, sales };
     });
     if (!deleted) return NextResponse.json({ error: "User not found." }, { status: 404 });
-    console.info(`[admin] ${auth.user.email} deleted user ${deleted.email}`);
+    await record({ user: auth.user }, "user.deleted", {
+      target: { type: "user", id: deleted.id, label: deleted.email },
+      detail: `${deleted.name}, ${deleted.sales} sale(s) deleted with the account`,
+      meta: requestMeta(request.headers),
+    });
     return NextResponse.json({ ok: true });
   } catch (err) {
     if (err instanceof UserRuleError) return NextResponse.json({ error: err.message }, { status: 400 });

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { timingSafeEqual } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { clientIp } from "@/lib/auth";
+import { record, requestMeta } from "@/lib/audit";
 import { hashPassword, passwordProblem } from "@/lib/password";
 import { checkLimit, recordFailure, TooManyAttempts } from "@/lib/rateLimit";
 import { createSession, SESSION_COOKIE, sessionCookieOptions } from "@/lib/session";
@@ -35,6 +36,10 @@ export async function POST(request: NextRequest) {
     }
     if (!sameText(String(body.passcode ?? ""), passcode)) {
       await recordFailure(keys);
+      await record({ anonymous: true, email }, "auth.signin_failed", {
+        detail: "wrong passcode on the setup screen",
+        meta: requestMeta(request.headers),
+      });
       return NextResponse.json({ error: "That passcode isn't right." }, { status: 401 });
     }
   }
@@ -49,12 +54,18 @@ export async function POST(request: NextRequest) {
     const created = await tx.user.create({
       data: { name, email, passwordHash, role: "ADMIN", lastSignInAt: new Date() },
     });
-    await claimOrphanSales(tx, created.id);
-    return created;
+    const claimed = await claimOrphanSales(tx, created.id);
+    return { ...created, claimed: claimed.count };
   });
   if (!user) {
     return NextResponse.json({ error: "FlipTally is already set up. Sign in instead." }, { status: 409 });
   }
+
+  await record({ user }, "auth.setup", {
+    target: { type: "user", id: user.id, label: user.email },
+    detail: user.claimed ? `${user.claimed} existing sale(s) given to this account` : null,
+    meta: requestMeta(request.headers),
+  });
 
   const { cookieValue, expiresAt } = await createSession(user.id, {
     userAgent: request.headers.get("user-agent"),

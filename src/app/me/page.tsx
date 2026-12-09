@@ -37,7 +37,12 @@ export default async function MePage({ searchParams }: PageProps<"/me">) {
         )}
 
         <nav className="mt-4 overflow-hidden rounded-2xl border border-border bg-surface">
-          {user.role === "ADMIN" && <MenuLink href="/admin/users" label="Admin · Users" />}
+          {user.role === "ADMIN" && (
+            <>
+              <MenuLink href="/admin/users" label="Admin · Users" />
+              <MenuLink href="/admin/audit" label="Admin · Audit log" />
+            </>
+          )}
           <MenuLink href="/account/password" label="Change password" />
           <SignOutButton className="flex w-full items-center justify-between px-4 py-3.5 text-left text-sm font-medium text-accent" />
         </nav>

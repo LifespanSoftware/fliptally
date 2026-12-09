@@ -86,3 +86,27 @@ model AppConfig {
   value     String
   updatedAt DateTime @updatedAt
 }
+
+// Who did what and when. Actor and target are copied in as text (no foreign keys)
+// so entries survive the user being deleted. Pruned daily (src/lib/audit.ts).
+model AuditEvent {
+  id          String   @id @default(cuid())
+  createdAt   DateTime @default(now())
+  // "user" (someone signed in), "anonymous" (e.g. a failed sign-in),
+  // "system" (server commands and jobs) or "claude" (the Claude connector, when added).
+  actorType   String
+  actorId     String?
+  actorEmail  String?
+  action      String
+  targetType  String?
+  targetId    String?
+  targetLabel String?
+  // Short human-readable detail, e.g. "role: User → Admin".
+  detail      String?
+  ip          String?
+  userAgent   String?
+
+  @@index([createdAt])
+  @@index([action])
+  @@index([actorId])
+}

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { apiUser } from "@/lib/auth";
+import { record, requestMeta } from "@/lib/audit";
 import { hashPassword, passwordProblem, verifyPassword } from "@/lib/password";
 import { endSessionsForUser } from "@/lib/session";
 
@@ -14,6 +15,10 @@ export async function POST(request: NextRequest) {
   const next = typeof body.newPassword === "string" ? body.newPassword : "";
 
   if (!(await verifyPassword(current, user.passwordHash))) {
+    await record({ user }, "auth.signin_failed", {
+      detail: "wrong current password when changing password",
+      meta: requestMeta(request.headers),
+    });
     return NextResponse.json({ error: "Your current password isn't right." }, { status: 400 });
   }
   const problem = passwordProblem(next);
@@ -28,5 +33,9 @@ export async function POST(request: NextRequest) {
   });
   // Keep this device signed in; sign out everywhere else.
   await endSessionsForUser(user.id, session.id);
+  await record({ user }, "account.password_changed", {
+    detail: user.mustChangePassword ? "replaced a temporary password" : null,
+    meta: requestMeta(request.headers),
+  });
   return NextResponse.json({ ok: true });
 }

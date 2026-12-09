@@ -100,6 +100,7 @@ The app runs at `http://localhost:3000`.
 | `DATABASE_URL`        | yes      | SQLite connection string, e.g. `file:./dev.db` or `file:/data/fliptally.db` |
 | `FLIPTALLY_SECRET`    | no       | Signs session cookies (16+ characters). If unset, one is generated and kept in the database. Changing it signs everyone out. |
 | `FLIPTALLY_PASSCODE`  | no       | Upgrades from the passcode beta only: asked for on the first-run setup screen, so nobody else can claim the deployment. Remove it once your admin account exists. |
+| `FLIPTALLY_AUDIT_DAYS` | no      | How many days audit log entries are kept (default 365, minimum 30). |
 | `FLIPTALLY_INSECURE_COOKIES` | no | Set to `1` only if you serve FlipTally over plain `http://` (e.g. on a LAN); otherwise browsers won't keep the sign-in cookie. |
 
 ## Accounts
@@ -116,6 +117,10 @@ FlipTally has real accounts, each with **its own sales**: nobody sees anyone els
   or deleted.
 - **Sign-in:** sessions last 30 days. After 10 wrong passwords in 15 minutes from one
   address, or for one email, sign-in pauses for that address or email.
+- **Audit log:** admins get **Me → Admin · Audit log**: sign-ins (failed ones too), user
+  and password changes, sales activity (never item names or amounts) and the recovery
+  command, with who, when and from which IP. Search it, filter it and export it as CSV.
+  Entries older than `FLIPTALLY_AUDIT_DAYS` are removed once a day.
 - **Locked out?** Run the recovery command on the server. It makes the account an active
   admin with a new temporary password (creating it if needed) and prints the password:
 

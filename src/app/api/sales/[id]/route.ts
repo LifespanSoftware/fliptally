@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { apiUser } from "@/lib/auth";
+import { record, requestMeta } from "@/lib/audit";
 import { parseSaleInput, ValidationError } from "@/lib/validation";
 
 type Params = Promise<{ id: string }>;
@@ -25,6 +26,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Params }
     const input = parseSaleInput(body);
     const { count } = await prisma.sale.updateMany({ where: { id, userId: auth.user.id }, data: input });
     if (count === 0) return NextResponse.json({ error: "Sale not found." }, { status: 404 });
+    await record({ user: auth.user }, "sale.updated", { target: { type: "sale", id }, meta: requestMeta(request.headers) });
     const sale = await prisma.sale.findUnique({ where: { id } });
     return NextResponse.json({ sale });
   } catch (err) {
@@ -36,10 +38,13 @@ export async function PATCH(request: NextRequest, { params }: { params: Params }
   }
 }
 
-export async function DELETE(_request: NextRequest, { params }: { params: Params }) {
+export async function DELETE(request: NextRequest, { params }: { params: Params }) {
   const auth = await apiUser();
   if (auth instanceof NextResponse) return auth;
   const { id } = await params;
-  await prisma.sale.deleteMany({ where: { id, userId: auth.user.id } });
+  const { count } = await prisma.sale.deleteMany({ where: { id, userId: auth.user.id } });
+  if (count > 0) {
+    await record({ user: auth.user }, "sale.deleted", { target: { type: "sale", id }, meta: requestMeta(request.headers) });
+  }
   return NextResponse.json({ ok: true });
 }
