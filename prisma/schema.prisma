@@ -52,10 +52,18 @@ model User {
   // choose their own password before they can use the app.
   mustChangePassword Boolean   @default(false)
   lastSignInAt       DateTime?
+  // Two-step sign-in (authenticator app). totpSecret is base32; set only once the
+  // user has confirmed a code. totpPendingSecret holds a secret during setup.
+  // totpLastStep stops the same code being used twice.
+  totpSecret         String?
+  totpPendingSecret  String?
+  totpEnabledAt      DateTime?
+  totpLastStep       Int?
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
   sales              Sale[]
   sessions           Session[]
+  recoveryCodes      RecoveryCode[]
 }
 
 // A signed-in device. The id is the SHA-256 of the random token in the cookie, so
@@ -109,4 +117,16 @@ model AuditEvent {
   @@index([createdAt])
   @@index([action])
   @@index([actorId])
+}
+
+// One-time codes for signing in without the authenticator app. Only the SHA-256 is kept.
+model RecoveryCode {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  codeHash  String
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
 }

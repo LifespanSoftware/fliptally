@@ -6,7 +6,8 @@
 //
 // If the account exists it becomes an active admin (unblocked) with a new temporary
 // password, and all its sessions end. If it doesn't, it's created. Either way the
-// temporary password is printed once and must be changed at the next sign-in. When
+// temporary password is printed once and must be changed at the next sign-in, and
+// two-step sign-in is turned off (in case the phone was lost). When
 // this creates the very first account, sales from before accounts existed go to it.
 //
 // The password hash format must match src/lib/password.ts.
@@ -57,12 +58,23 @@ try {
     const user = existing
       ? await tx.user.update({
           where: { email },
-          data: { role: "ADMIN", blocked: false, passwordHash, mustChangePassword: true },
+          data: {
+            role: "ADMIN",
+            blocked: false,
+            passwordHash,
+            mustChangePassword: true,
+            totpSecret: null,
+            totpPendingSecret: null,
+            totpEnabledAt: null,
+            totpLastStep: null,
+          },
         })
       : await tx.user.create({
           data: { email, name, role: "ADMIN", passwordHash, mustChangePassword: true },
         });
     await tx.session.deleteMany({ where: { userId: user.id } });
+    const hadTwoStep = Boolean(existing?.totpSecret);
+    await tx.recoveryCode.deleteMany({ where: { userId: user.id } });
     const claimed = first
       ? (await tx.sale.updateMany({ where: { userId: null }, data: { userId: user.id } })).count
       : 0;
@@ -75,13 +87,14 @@ try {
         targetType: "user",
         targetId: user.id,
         targetLabel: email,
-        detail: `${existing ? "existing account made an active admin" : "new admin account"}, temporary password${claimed ? `, ${claimed} existing sale(s) given to it` : ""}`,
+        detail: `${existing ? "existing account made an active admin" : "new admin account"}, temporary password${hadTwoStep ? ", two-step sign-in turned off" : ""}${claimed ? `, ${claimed} existing sale(s) given to it` : ""}`,
       },
     });
-    return { created: !existing, claimed };
+    return { created: !existing, claimed, hadTwoStep };
   });
 
   console.log(`${result.created ? "Created" : "Restored"} admin ${email}.`);
+  if (result.hadTwoStep) console.log("Two-step sign-in was turned off; set it up again from Me → Two-step sign-in.");
   if (result.claimed) console.log(`${result.claimed} existing sale(s) now belong to this account.`);
   console.log(`Temporary password: ${password}`);
   console.log("Sign in with it; FlipTally will ask for a new password straight away.");

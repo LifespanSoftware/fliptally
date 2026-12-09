@@ -17,7 +17,7 @@ knowingly shipped with:
 - ~~**Multi-user accounts.**~~ Done: email/password accounts, each seeing only its own
   sales (`Sale.userId`). Passkeys are left for "Two-step sign-in" below.
 - **Photo storage off the database.** Receipt photos are stored as inline base64 in
-  SQLite, capped at 1.5MB. That's fine for a handful of sales but won't scale — move to
+  SQLite (the phone shrinks them to about 1600px and under 2MB first). That's fine for a handful of sales but won't scale — move to
   disk or object storage (S3-compatible, e.g. via Dokploy/MinIO) with the DB just holding
   a reference.
 - **Automated tests.** There's no test suite yet. Priority order: unit tests for
@@ -36,7 +36,9 @@ knowingly shipped with:
 To match the other apps' admin areas. What good looks like, and which app to copy from: [ADMIN_STANDARD.md](https://github.com/LifespanSoftware/knowledge-bank/blob/main/ADMIN_STANDARD.md).
 
 Accounts, roles, the Users page and locked-out recovery are in (see below); the rest builds
-on them. The **Audit log** and **Sessions** are in too. Natural next step: **Two-step sign-in**.
+on them. The **Audit log**, **Sessions** and **Two-step sign-in** are in too. Natural next steps:
+**Encrypted secrets** (which would also cover the two-step secrets), then **Health
+endpoint** and **Status page**.
 
 ### Core
 
@@ -47,11 +49,15 @@ on them. The **Audit log** and **Sessions** are in too. Natural next step: **Two
   Admins can't block or delete themselves.
 - ~~**Locked-out recovery (core).**~~ Done: `scripts/create-admin.mjs` (`npm run
   create-admin -- --email ...`, or `docker exec` in the container).
-- **Two-step sign-in (core).** Authenticator app plus recovery codes (passkeys welcome);
-  an admin can reset it for a user. Copy Knowledge Bank (`src/auth.ts`, `src/passkeys.ts`).
+- ~~**Two-step sign-in (core).**~~ Done: authenticator app (TOTP, `src/lib/twoStep.ts`)
+  with 10 one-time recovery codes, set up at `/account/two-step`; the code step is
+  `/login/verify`, rate limited, and codes can't be reused. Admins can reset it for a user,
+  and `scripts/create-admin.mjs` turns it off. Optional per user for now. Still to do:
+  **passkeys**, and possibly **requiring two-step for admins**.
 - **Encrypted secrets (core).** Keys and passwords (S3, email, Knowledge Bank) set on the
   admin page and stored encrypted (AES-256-GCM), never shown again. Copy Knowledge Bank
-  (`src/settings.ts`) or LoopyKin (`server/utils/secret-box.ts`).
+  (`src/settings.ts`) or LoopyKin (`server/utils/secret-box.ts`). The two-step secrets
+  (`User.totpSecret`) are stored as plain text today and should move into this too.
 - ~~**Audit log (core).**~~ Done: `AuditEvent` table and `src/lib/audit.ts`
   (`record()`), admin page `/admin/audit` with search, filter and CSV export, pruned daily
   after `FLIPTALLY_AUDIT_DAYS` (default 365) from `src/instrumentation.ts`. Sign-ins

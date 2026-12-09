@@ -69,6 +69,7 @@ export function publicUser(user: User) {
     role: user.role,
     blocked: user.blocked,
     mustChangePassword: user.mustChangePassword,
+    twoStep: Boolean(user.totpSecret),
     lastSignInAt: user.lastSignInAt?.toISOString() ?? null,
     createdAt: user.createdAt.toISOString(),
   };

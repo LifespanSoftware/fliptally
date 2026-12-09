@@ -92,6 +92,7 @@ export default function UsersAdmin({ meId, initialUsers }: { meId: string; initi
                   </div>
                   <div className="flex shrink-0 flex-col items-end gap-1">
                     <Badge tone={u.role === "ADMIN" ? "brand" : "muted"}>{u.role === "ADMIN" ? "Admin" : "User"}</Badge>
+                    {u.twoStep && <Badge tone="brand">2-step</Badge>}
                     {u.blocked && <Badge tone="accent">Blocked</Badge>}
                   </div>
                 </div>
@@ -121,6 +122,19 @@ export default function UsersAdmin({ meId, initialUsers }: { meId: string; initi
                       >
                         {u.blocked ? "Unblock" : "Block"}
                       </SmallButton>
+                      {u.twoStep && (
+                        <SmallButton
+                          onClick={() =>
+                            run(async () => {
+                              if (!confirm(`Turn off two-step sign-in for ${u.email}? Only do this if they've lost their phone and recovery codes; they can then sign in with just their password.`)) return;
+                              await call(`/api/admin/users/${u.id}/reset-two-step`, "POST");
+                              replace({ id: u.id, twoStep: false });
+                            })
+                          }
+                        >
+                          Reset 2-step
+                        </SmallButton>
+                      )}
                       {u.devices > 0 && (
                         <SmallButton
                           onClick={() =>
