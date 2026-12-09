@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { requireUser } from "@/lib/auth";
 import { ukTaxYearStart, taxYearLabel, taxYearRange, formatDateLong } from "@/lib/dates";
 import { taxYearSummary, TRADING_ALLOWANCE, MTD_THRESHOLD, round2 } from "@/lib/money";
 import ProgressBar from "@/components/ProgressBar";
@@ -7,7 +8,8 @@ import ExportButton from "./ExportButton";
 export const dynamic = "force-dynamic";
 
 export default async function TaxYearPage() {
-  const sales = await prisma.sale.findMany();
+  const { user } = await requireUser();
+  const sales = await prisma.sale.findMany({ where: { userId: user.id } });
   const startYear = ukTaxYearStart(new Date());
   const summary = taxYearSummary(sales, startYear);
   const { start, end } = taxYearRange(startYear);

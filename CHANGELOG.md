@@ -9,6 +9,55 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **Accounts** — FlipTally now has real accounts instead of one shared passcode. Each
+  person sees only their own sales. The first visit to a new (or upgraded) FlipTally
+  creates the admin account; sales from before accounts existed go to it.
+- **Users page for admins** (Me → Admin · Users) — add, edit, block and delete users,
+  make someone an admin, and reset a forgotten password. New and reset accounts get a
+  temporary password that must be changed at the next sign-in. The last active admin
+  can't be demoted, blocked or deleted.
+- **Audit log for admins** (Me → Admin · Audit log) — who did what and when: sign-ins,
+  failed sign-ins and paused sign-ins, user and password changes, sales added, edited,
+  deleted, imported and exported (without item names or amounts), and the recovery
+  command. Searchable, filterable, exportable as CSV, and old entries are removed daily
+  after a year (`FLIPTALLY_AUDIT_DAYS` to change it).
+- **Signed-in devices** (Me → Signed-in devices) — every device you're signed in on, with
+  browser, IP address and when it was last used; sign out one device, or **sign out
+  other devices** at once. Admins can also **sign a user out everywhere** from the Users
+  page, which shows how many devices each person is signed in on. All of these are in the
+  audit log.
+- **Change password and Sign out** on the Me page.
+- **Locked-out recovery** — `node scripts/create-admin.mjs --email you@example.com` on
+  the server makes or restores an admin with a temporary password.
+
+### Changed
+
+- **Next.js 16.4.6** — patch update fixing the security advisories reported against
+  16.4.4.
+- **Safer sign-in** — the sign-in cookie is now a random, signed session token instead of
+  the passcode itself, and repeated wrong passwords pause sign-in for 15 minutes.
+  `FLIPTALLY_PASSCODE` is now only used once, to claim an upgraded deployment.
+- The Docker health check now checks `/login`, since sales need a signed-in user.
+
+### Try it
+
+- On a FlipTally with no accounts, open any page: you land on Set up, and creating the admin there shows your existing sales on Home.
+- Me → Admin · Users → Add a user: a temporary password appears once; signing in with it asks for a new password before anything else.
+- Sign in as that user: their Sales list is empty and they can't see the admin's sales; Me has no Admin · Users link.
+- On the Users page, try to make yourself a User while you're the only admin: it refuses with "FlipTally needs at least one active admin".
+- Block a user who is signed in elsewhere: their next page load sends them to sign in, and signing in says the account is blocked.
+- Reset a user's password: their old password stops working and the new temporary one asks for a change.
+- Enter a wrong password 10 times: the 11th try says "Too many sign-in attempts".
+- Run `node scripts/create-admin.mjs --email you@example.com` on the server: it prints a temporary password that signs in as an admin.
+- Enter a wrong password, then open Me → Admin · Audit log: "Failed sign-in" is at the top with the email tried and the IP.
+- Block and then edit a user: the audit log shows "Blocked a user" and "Edited a user" with what changed, e.g. "role: User → Admin".
+- Search the audit log for "failed" and choose "Users" under Show: each narrows the list; Clear filters brings everything back.
+- Export CSV on the audit log: the file opens in a spreadsheet, and "Exported the audit log" appears in the log.
+- Add a sale named "Test item": the audit log shows "Added a sale" but never the words "Test item".
+- Sign in on your phone and a computer, then open Me → Signed-in devices on the phone: both are listed, the phone marked "This device".
+- Tap "Sign out other devices": the computer's next page load goes to the sign-in screen, and the phone stays signed in.
+- On the Users page, "Sign out everywhere" for a user who is signed in: their device count drops to 0 and they have to sign in again.
+
 - **Installable app** — a web app manifest (`src/app/manifest.ts`) with generated brand
   icons, so FlipTally can be added to a phone or desktop home screen.
 - **Offline app shell** — a lightweight service worker (`public/sw.js`) caches visited

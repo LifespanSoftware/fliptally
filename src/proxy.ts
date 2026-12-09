@@ -1,34 +1,48 @@
 import { NextRequest, NextResponse } from "next/server";
 
-const COOKIE_NAME = "fliptally_auth";
+// Quick first check only: is there a session cookie at all? The real check
+// (signature, session still in the database, user not blocked) happens in every
+// page and API route through src/lib/auth.ts, as Next.js recommends.
+const SESSION_COOKIE = "fliptally_session";
+
+const PUBLIC_PATHS = new Set([
+  "/login",
+  "/setup",
+  "/api/login",
+  "/api/setup",
+  // Service worker, manifest and app icons must stay reachable without a
+  // session cookie so an installed/offline PWA shell can always load.
+  "/sw.js",
+  "/manifest.webmanifest",
+  "/offline",
+  "/icon-192",
+  "/icon-512",
+  "/icon",
+  "/apple-icon",
+]);
 
 export function proxy(request: NextRequest) {
-  const passcode = process.env.FLIPTALLY_PASSCODE;
-  if (!passcode) return NextResponse.next();
+  const { pathname, search } = request.nextUrl;
 
-  const { pathname } = request.nextUrl;
-  const isPublic =
-    pathname.startsWith("/login") ||
-    pathname.startsWith("/api/login") ||
-    pathname.startsWith("/_next") ||
-    // Service worker, manifest and app icons must stay reachable without a
-    // session cookie so an installed/offline PWA shell can always load.
-    pathname === "/sw.js" ||
-    pathname === "/manifest.webmanifest" ||
-    pathname === "/offline" ||
-    pathname === "/icon-192" ||
-    pathname === "/icon-512" ||
-    pathname === "/icon" ||
-    pathname === "/apple-icon";
+  // Let pages know which path was asked for, so a redirect to /login can come back to it.
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set("x-fliptally-path", pathname + search);
+  const next = () => NextResponse.next({ request: { headers: requestHeaders } });
 
-  if (isPublic) return NextResponse.next();
+  if (PUBLIC_PATHS.has(pathname) || pathname.startsWith("/_next") || pathname.startsWith("/screenshots/")) {
+    return next();
+  }
 
-  const authed = request.cookies.get(COOKIE_NAME)?.value === passcode;
-  if (authed) return NextResponse.next();
+  if (request.cookies.has(SESSION_COOKIE)) return next();
+
+  if (pathname.startsWith("/api/")) {
+    return NextResponse.json({ error: "Please sign in." }, { status: 401 });
+  }
 
   const url = request.nextUrl.clone();
   url.pathname = "/login";
-  url.searchParams.set("next", pathname);
+  url.search = "";
+  url.searchParams.set("next", pathname + search);
   return NextResponse.redirect(url);
 }
 

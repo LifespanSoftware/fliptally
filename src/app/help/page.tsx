@@ -61,10 +61,11 @@ const SECTIONS: Section[] = [
     title: "Me — settings and guidance",
     screenshot: "/screenshots/me.png",
     summary:
-      "Export all your data, revisit this Help page or the Changelog, and jump straight to HMRC's own guidance.",
+      "Manage your account, export all your data, revisit this Help page or the Changelog, and jump straight to HMRC's own guidance.",
     tips: [
       "“Export all sales (CSV)” downloads every sale you've ever logged, not just the current tax year.",
-      "If your deployment has a passcode set, this is also where you'd go to find out what FlipTally can and can't do for you.",
+      "Change your password or sign out here. Admins also get “Admin · Users” to add people, reset a forgotten password, or block an account.",
+      "Each person signed in to FlipTally sees only their own sales.",
     ],
   },
 ];

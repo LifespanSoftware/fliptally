@@ -1,18 +1,22 @@
 import { NextRequest, NextResponse } from "next/server";
 import PDFDocument from "pdfkit";
 import { prisma } from "@/lib/prisma";
+import { apiUser } from "@/lib/auth";
+import { record, requestMeta } from "@/lib/audit";
 import { taxYearLabel, taxYearRange, formatDateLong } from "@/lib/dates";
 import { platformLabel, taxYearSummary, TRADING_ALLOWANCE } from "@/lib/money";
 
 export const runtime = "nodejs";
 
 export async function GET(request: NextRequest) {
+  const auth = await apiUser();
+  if (auth instanceof NextResponse) return auth;
   const startYear = Number(request.nextUrl.searchParams.get("taxYear"));
   if (!Number.isFinite(startYear) || startYear <= 0) {
     return NextResponse.json({ error: "Missing or invalid taxYear." }, { status: 400 });
   }
 
-  const sales = await prisma.sale.findMany({ orderBy: { dateSold: "asc" } });
+  const sales = await prisma.sale.findMany({ where: { userId: auth.user.id }, orderBy: { dateSold: "asc" } });
   const summary = taxYearSummary(sales, startYear);
   const { start, end } = taxYearRange(startYear);
   const inYear = sales.filter((s) => {
@@ -96,6 +100,10 @@ export async function GET(request: NextRequest) {
 
   doc.end();
   const buffer = await done;
+  await record({ user: auth.user }, "sales.exported", {
+    detail: `PDF summary, tax year ${startYear}/${String(startYear + 1).slice(2)}, ${inYear.length} sale(s)`,
+    meta: requestMeta(request.headers),
+  });
 
   return new NextResponse(new Uint8Array(buffer), {
     headers: {
