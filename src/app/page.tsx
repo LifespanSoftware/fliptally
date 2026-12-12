@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
-import { requireUser } from "@/lib/auth";
+import { redirect } from "next/navigation";
+import { getCurrent, requireUser } from "@/lib/auth";
 import TopBar from "@/components/TopBar";
 import SaleRow from "@/components/SaleRow";
 import ProgressBar from "@/components/ProgressBar";
@@ -11,6 +12,8 @@ import { toSaleDTO } from "@/lib/types";
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
+  // Not signed in (or the session has expired): show the page about FlipTally instead.
+  if (!(await getCurrent())) redirect("/welcome");
   const { user } = await requireUser();
   const sales = await prisma.sale.findMany({ where: { userId: user.id }, orderBy: { dateSold: "desc" } });
 

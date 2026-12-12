@@ -1,4 +1,4 @@
-import Link from "next/link";
+import BackLink from "@/components/BackLink";
 import { HMRC_SALES_THRESHOLD, HMRC_TAKINGS_THRESHOLD, TRADING_ALLOWANCE, MTD_THRESHOLD } from "@/lib/money";
 
 import { readChangelog, type Inline } from "@/lib/changelog";
@@ -12,12 +12,7 @@ export default function ChangelogPage() {
   const releases = readChangelog();
   return (
     <div className="min-h-screen bg-background px-5 pb-16 pt-6">
-      <Link href="/me" className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="m15 18-6-6 6-6" />
-        </svg>
-        Back
-      </Link>
+      <BackLink />
 
       <div className="mt-4 flex items-center gap-3">
         <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand text-white">

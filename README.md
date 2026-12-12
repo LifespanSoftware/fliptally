@@ -104,6 +104,13 @@ The app runs at `http://localhost:3000`.
 | `FLIPTALLY_ENCRYPTION_KEY` | no | Encrypts stored secrets (two-step secrets, the session secret). Any random string of 16+ characters, e.g. from `openssl rand -base64 32`. If unset, FlipTally makes a key file, `fliptally-encryption.key`, next to the database: back it up with the database. Don't change it once set, or everyone with two-step will need a recovery code. |
 | `FLIPTALLY_INSECURE_COOKIES` | no | Set to `1` only if you serve FlipTally over plain `http://` (e.g. on a LAN); otherwise browsers won't keep the sign-in cookie. |
 
+## Home page
+
+Visitors who aren't signed in see a page about FlipTally at `/` (served from `/welcome`):
+what it does, screenshots, why HMRC reporting matters and how it works, with a Sign in
+button. Signed-in people get their Home screen as before. `/help`, `/changelog` and
+`/terms` are also public; everything else needs an account.
+
 ## Accounts
 
 FlipTally has real accounts, each with **its own sales**: nobody sees anyone else's.

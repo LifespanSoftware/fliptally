@@ -5,11 +5,12 @@ All notable changes to FlipTally are documented here. FlipTally is designed and 
 
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [0.1.0] — 2026-12-09
+## [0.1.0] — 2026-12-12
 
 Accounts and the admin area: sign-in with your own account, two-step sign-in,
 signed-in devices, and admin pages for status, users, errors, scheduled jobs and the
-audit log. Also: receipt photos that save, and a health check for uptime monitors.
+audit log. Also: a home page about FlipTally for visitors, receipt photos that save,
+and a health check for uptime monitors.
 
 ### Added
 
@@ -40,6 +41,10 @@ audit log. Also: receipt photos that save, and a health check for uptime monitor
 - **Locked-out recovery** — `node scripts/create-admin.mjs --email you@example.com` on
   the server makes or restores an admin with a temporary password.
 
+- **A home page about FlipTally** — visitors who aren't signed in now see what FlipTally
+  does, with screenshots, why HMRC reporting matters and how it works, instead of a
+  sign-in form. Help, What's new and Terms can be read without signing in too, and the
+  sign-in screen links to it ("What is FlipTally?").
 - **Status page for admins** (Me → Admin) — what needs attention first (open errors,
   failed or late jobs, low disk, the old passcode still set), then tips (back up the
   encryption key, admins without two-step), then version, uptime, database size, disk
@@ -106,6 +111,8 @@ audit log. Also: receipt photos that save, and a health check for uptime monitor
 - On the code screen, tap "Lost your phone? Use a recovery code": one of the saved codes signs you in once; the same code a second time is refused.
 - On the Users page, "Reset 2-step" for a user: they can then sign in with just their password.
 - Add a sale with a photo taken on your phone: it saves, shows on the sale's edit screen, opens full size when tapped, and "Remove" takes it off.
+- In a private window, open FlipTally's address: the page about FlipTally appears, with no tab bar, and "Sign in" leads to the sign-in screen.
+- Signed in, open FlipTally's address: Home with your HMRC reporting check appears as before.
 - Open Me → Admin: the Status page lists anything that needs you first, or says "All good".
 - Open `/api/health` in a private window (not signed in): it shows `"ok":true` and the version.
 - Me shows the version (v0.1.0), and Me → What's new shows this release marked "You're on this version".

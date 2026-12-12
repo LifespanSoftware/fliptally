@@ -18,6 +18,7 @@ export default function BottomNav() {
     pathname.startsWith("/changelog") ||
     pathname.startsWith("/help") ||
     pathname.startsWith("/login") ||
+    pathname.startsWith("/welcome") ||
     pathname.startsWith("/setup") ||
     pathname.startsWith("/account/") ||
     pathname.startsWith("/offline");

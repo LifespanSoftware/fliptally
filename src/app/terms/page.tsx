@@ -1,16 +1,11 @@
-import Link from "next/link";
+import BackLink from "@/components/BackLink";
 
 export const metadata = { title: "Terms & licence · FlipTally" };
 
 export default function TermsPage() {
   return (
     <div className="min-h-screen bg-background px-5 pb-16 pt-6">
-      <Link href="/me" className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="m15 18-6-6 6-6" />
-        </svg>
-        Back
-      </Link>
+      <BackLink />
 
       <div className="mt-4">
         <h1 className="text-2xl font-bold">Terms of use &amp; licence</h1>
@@ -21,8 +16,8 @@ export default function TermsPage() {
         <section className="rounded-2xl border border-border bg-surface p-5 text-sm leading-relaxed">
           <h2 className="text-base font-bold">Usage</h2>
           <p className="mt-2">
-            FlipTally is a single-user, self-hosted app for tracking your own sales, costs and
-            profit on Vinted, eBay, Depop and similar sites, and for giving general guidance on
+            FlipTally is a self-hosted app for tracking your own sales, costs and profit (each
+            account sees only its own sales) on Vinted, eBay, Depop and similar sites, and for giving general guidance on
             HMRC&rsquo;s reporting thresholds. It is provided for your own personal record-keeping.
           </p>
           <p className="mt-2">
