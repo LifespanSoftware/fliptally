@@ -6,12 +6,19 @@ import { NextRequest, NextResponse } from "next/server";
 const SESSION_COOKIE = "fliptally_session";
 
 const PUBLIC_PATHS = new Set([
+  // The public home page and the information pages it links to.
+  "/welcome",
+  "/help",
+  "/changelog",
+  "/terms",
   "/login",
   "/setup",
   "/api/login",
   "/login/verify",
   "/api/login/verify",
   "/api/setup",
+  "/api/health",
+  "/api/errors",
   // Service worker, manifest and app icons must stay reachable without a
   // session cookie so an installed/offline PWA shell can always load.
   "/sw.js",
@@ -36,6 +43,14 @@ export function proxy(request: NextRequest) {
   }
 
   if (request.cookies.has(SESSION_COOKIE)) return next();
+
+  // Signed-out visitors to the home page get the page about FlipTally, not a sign-in form.
+  if (pathname === "/") {
+    const url = request.nextUrl.clone();
+    url.pathname = "/welcome";
+    url.search = "";
+    return NextResponse.redirect(url);
+  }
 
   if (pathname.startsWith("/api/")) {
     return NextResponse.json({ error: "Please sign in." }, { status: 401 });

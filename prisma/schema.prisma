@@ -130,3 +130,37 @@ model RecoveryCode {
 
   @@index([userId])
 }
+
+// Server and browser errors, grouped by fingerprint (source, message shape and
+// where it happened) so the same error counts up instead of filling the log.
+model ErrorGroup {
+  id          String    @id @default(cuid())
+  fingerprint String    @unique
+  source      String // "server" | "browser"
+  message     String
+  stack       String?
+  path        String?
+  digest      String?
+  userAgent   String?
+  count       Int       @default(1)
+  firstSeen   DateTime  @default(now())
+  lastSeen    DateTime  @default(now())
+  // Set by Resolve; cleared again (and reopenCount bumped) if the error comes back.
+  resolvedAt  DateTime?
+  resolvedBy  String?
+  reopenCount Int       @default(0)
+
+  @@index([lastSeen])
+  @@index([resolvedAt])
+}
+
+// Last and next run of each background job in src/lib/jobs.ts.
+model JobState {
+  id             String    @id
+  lastStartedAt  DateTime?
+  lastFinishedAt DateTime?
+  lastResult     String? // "ok" | "failed"
+  lastMessage    String?
+  lastDurationMs Int?
+  nextRunAt      DateTime?
+}

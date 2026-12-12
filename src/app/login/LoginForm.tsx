@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { AuthShell, ErrorText, SubmitButton } from "@/components/AuthShell";
@@ -66,6 +67,11 @@ export default function LoginForm({ next }: { next: string }) {
         <SubmitButton submitting={submitting} label="Sign in" busyLabel="Signing in…" />
         <p className="mt-2 text-center text-xs text-muted">
           Forgotten your password? Ask your FlipTally admin to reset it.
+        </p>
+        <p className="text-center text-xs">
+          <Link href="/welcome" className="font-semibold text-brand">
+            What is FlipTally?
+          </Link>
         </p>
       </form>
     </AuthShell>

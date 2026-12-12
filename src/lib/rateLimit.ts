@@ -20,12 +20,12 @@ export function signInKeys(ip: string, email: string) {
 }
 
 /** Throws TooManyAttempts if any key is over the limit. */
-export async function checkLimit(keys: string[]) {
+export async function checkLimit(keys: string[], max = MAX_FAILURES) {
   const now = Date.now();
   const rows = await prisma.rateLimit.findMany({ where: { key: { in: keys } } });
   for (const row of rows) {
     const resetAt = row.resetAt.getTime();
-    if (resetAt > now && row.count >= MAX_FAILURES) {
+    if (resetAt > now && row.count >= max) {
       throw new TooManyAttempts(Math.ceil((resetAt - now) / 1000));
     }
   }

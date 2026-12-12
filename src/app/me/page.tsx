@@ -2,6 +2,7 @@ import Link from "next/link";
 import TopBar from "@/components/TopBar";
 import SignOutButton from "@/components/SignOutButton";
 import { requireUser } from "@/lib/auth";
+import { APP_VERSION } from "@/lib/version";
 
 export const dynamic = "force-dynamic";
 
@@ -24,7 +25,7 @@ export default async function MePage({ searchParams }: PageProps<"/me">) {
               <p className="truncate font-semibold">{user.name}</p>
               <p className="truncate text-sm text-muted">{user.email}</p>
               <p className="text-xs text-muted">
-                {user.role === "ADMIN" ? "Admin" : "User"} · V0.0 beta · self-hosted
+                {user.role === "ADMIN" ? "Admin" : "User"} · v{APP_VERSION} · self-hosted
               </p>
             </div>
           </div>
@@ -39,8 +40,7 @@ export default async function MePage({ searchParams }: PageProps<"/me">) {
         <nav className="mt-4 overflow-hidden rounded-2xl border border-border bg-surface">
           {user.role === "ADMIN" && (
             <>
-              <MenuLink href="/admin/users" label="Admin · Users" />
-              <MenuLink href="/admin/audit" label="Admin · Audit log" />
+              <MenuLink href="/admin" label="Admin" />
             </>
           )}
           <MenuLink href="/account/two-step" label={`Two-step sign-in · ${user.totpSecret ? "On" : "Off"}`} />

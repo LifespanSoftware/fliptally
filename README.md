@@ -3,7 +3,7 @@
 Track your sales, costs and profit on Vinted, eBay, Depop and similar sites — and see
 where you stand with HMRC's reporting thresholds before you reach them.
 
-**v0.0.0-beta** · designed by [Lifespan Software](https://lifespansoftware.com) · see
+**v0.1.0** · designed by [Lifespan Software](https://lifespansoftware.com) · see
 [`CHANGELOG.md`](./CHANGELOG.md) or `/changelog` in the app, and
 [`ROADMAP.md`](./ROADMAP.md) for what's planned next.
 
@@ -101,7 +101,15 @@ The app runs at `http://localhost:3000`.
 | `FLIPTALLY_SECRET`    | no       | Signs session cookies (16+ characters). If unset, one is generated and kept in the database. Changing it signs everyone out. |
 | `FLIPTALLY_PASSCODE`  | no       | Upgrades from the passcode beta only: asked for on the first-run setup screen, so nobody else can claim the deployment. Remove it once your admin account exists. |
 | `FLIPTALLY_AUDIT_DAYS` | no      | How many days audit log entries are kept (default 365, minimum 30). |
+| `FLIPTALLY_ENCRYPTION_KEY` | no | Encrypts stored secrets (two-step secrets, the session secret). Any random string of 16+ characters, e.g. from `openssl rand -base64 32`. If unset, FlipTally makes a key file, `fliptally-encryption.key`, next to the database: back it up with the database. Don't change it once set, or everyone with two-step will need a recovery code. |
 | `FLIPTALLY_INSECURE_COOKIES` | no | Set to `1` only if you serve FlipTally over plain `http://` (e.g. on a LAN); otherwise browsers won't keep the sign-in cookie. |
+
+## Home page
+
+Visitors who aren't signed in see a page about FlipTally at `/` (served from `/welcome`):
+what it does, screenshots, why HMRC reporting matters and how it works, with a Sign in
+button. Signed-in people get their Home screen as before. `/help`, `/changelog` and
+`/terms` are also public; everything else needs an account.
 
 ## Accounts
 
@@ -110,7 +118,7 @@ FlipTally has real accounts, each with **its own sales**: nobody sees anyone els
 - **First run:** open the app and you're taken to **Set up**, which creates the first
   **admin**. If you're upgrading from the beta, the sales already in the database go to
   this account, and if `FLIPTALLY_PASSCODE` is still set you'll be asked for it first.
-- **Users page:** admins get **Me → Admin · Users** to add people (FlipTally makes a
+- **Users page:** admins get **Me → Admin → Users** to add people (FlipTally makes a
   temporary password to pass on), edit them, make them admin, block or delete them, and
   reset a forgotten password. A temporary password must be changed at the next sign-in.
   FlipTally always keeps at least one active admin: the last one can't be demoted, blocked
@@ -124,10 +132,18 @@ FlipTally has real accounts, each with **its own sales**: nobody sees anyone els
   Users page.
 - **Sign-in:** sessions last 30 days. After 10 wrong passwords in 15 minutes from one
   address, or for one email, sign-in pauses for that address or email.
-- **Audit log:** admins get **Me → Admin · Audit log**: sign-ins (failed ones too), user
+- **Audit log:** admins get **Me → Admin → Audit log**: sign-ins (failed ones too), user
   and password changes, sales activity (never item names or amounts) and the recovery
   command, with who, when and from which IP. Search it, filter it and export it as CSV.
   Entries older than `FLIPTALLY_AUDIT_DAYS` are removed once a day.
+- **Admin area:** **Me → Admin** opens the **Status** page (anything that needs you
+  first, then version, uptime, disk space and database size), with tabs for **Users**,
+  **Errors** (server and browser errors, grouped, with Resolve; a resolved error reopens
+  if it comes back), **Jobs** (the background housekeeping, when each last and next runs,
+  and Run now) and the **Audit log**.
+- **Health check:** `GET /api/health` needs no sign-in and returns `{"ok":true,
+  "version":"0.1.0","database":"ok",…}`, or status 503 if the database isn't answering.
+  Point an uptime monitor at it; the Docker image's health check uses it too.
 - **Locked out?** Run the recovery command on the server. It makes the account an active
   admin with a new temporary password (creating it if needed) and prints the password:
 

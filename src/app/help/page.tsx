@@ -1,3 +1,4 @@
+import BackLink from "@/components/BackLink";
 import Link from "next/link";
 import Image from "next/image";
 
@@ -64,7 +65,7 @@ const SECTIONS: Section[] = [
       "Manage your account, export all your data, revisit this Help page or the Changelog, and jump straight to HMRC's own guidance.",
     tips: [
       "“Export all sales (CSV)” downloads every sale you've ever logged, not just the current tax year.",
-      "Change your password or sign out here. Admins also get “Admin · Users” to add people, reset a forgotten password, or block an account.",
+      "Change your password or sign out here. Admins also get “Admin”: the status page, users, errors, scheduled jobs and the audit log.",
       "Each person signed in to FlipTally sees only their own sales.",
     ],
   },
@@ -73,12 +74,7 @@ const SECTIONS: Section[] = [
 export default function HelpPage() {
   return (
     <div className="min-h-screen bg-background px-5 pb-16 pt-6">
-      <Link href="/me" className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="m15 18-6-6 6-6" />
-        </svg>
-        Back
-      </Link>
+      <BackLink />
 
       <div className="mt-4 flex items-center gap-3">
         <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand text-white">

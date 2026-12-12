@@ -4,6 +4,8 @@ import { clientIp } from "@/lib/auth";
 import { record, requestMeta } from "@/lib/audit";
 import { checkLimit, clearLimit, recordFailure, TooManyAttempts } from "@/lib/rateLimit";
 import { createSession, SESSION_COOKIE, sessionCookieOptions } from "@/lib/session";
+import { decryptSecret, SecretBoxError } from "@/lib/secretBox";
+import { logError } from "@/lib/errors";
 import {
   CHALLENGE_COOKIE,
   looksLikeRecoveryCode,
@@ -45,7 +47,18 @@ export async function POST(request: NextRequest) {
   }
 
   let method: string | null = null;
-  const step = matchTotp(user.totpSecret, code, user.totpLastStep);
+  let secret: string;
+  try {
+    secret = decryptSecret(user.totpSecret);
+  } catch (err) {
+    if (!(err instanceof SecretBoxError)) throw err;
+    await logError(err, { source: "server", path: "/api/login/verify" });
+    return NextResponse.json(
+      { error: "Two-step sign-in can't be checked on this server right now. Use a recovery code, or ask your FlipTally admin to reset it." },
+      { status: 500 }
+    );
+  }
+  const step = matchTotp(secret, code, user.totpLastStep);
   if (step !== null) {
     // Only one request can claim this step, so a code can't be used twice at once.
     const { count } = await prisma.user.updateMany({
